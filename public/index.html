@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Template em Lote x INFOBIP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+                /* Placeholder branco no modo dark */
+                body.dark ::placeholder {
+                    color: #e9ecef !important;
+                    opacity: 1 !important;
+                }
+                body.dark input, body.dark textarea, body.dark select {
+                    color-scheme: dark;
+                }
+        body { padding-top: 32px; background: linear-gradient(135deg, #f8fafc 0%, #e9ecef 100%); min-height: 100vh; transition: background 0.3s, color 0.3s; }
+        .container { max-width: 950px; box-shadow: 0 4px 32px rgba(0,0,0,0.07); background: #fff; border-radius: 18px; padding: 32px 28px 24px 28px; transition: background 0.3s, color 0.3s; }
+        .template-card { background: #f9fbfd; border: 1px solid #e3e7ed; border-radius: 10px; padding: 18px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); transition: background 0.3s, color 0.3s; }
+        .log-area { background: #181c20; color: #51cf66; padding: 18px; border-radius: 7px; height: 300px; overflow-y: auto; font-family: 'Fira Mono', monospace; font-size: 15px; }
+        .form-label { font-weight: 500; }
+        .btn:focus, .form-control:focus, .form-select:focus { box-shadow: 0 0 0 2px #0d6efd33 !important; }
+        .card { border-radius: 12px; }
+        .card-header { border-radius: 12px 12px 0 0; }
+        .badge.bg-primary { font-size: 1rem; }
+        /* Dark mode */
+        body.dark {
+            background: linear-gradient(135deg, #181c20 0%, #23272f 100%);
+            color: #e9ecef;
+        }
+        body.dark .container {
+            background: #23272f;
+            color: #e9ecef;
+            box-shadow: 0 4px 32px rgba(0,0,0,0.25);
+        }
+        body.dark .template-card {
+            background: #23272f;
+            border: 1px solid #343a40;
+            color: #e9ecef;
+        }
+        body.dark .card, body.dark .card-header {
+            background: #23272f !important;
+            color: #e9ecef !important;
+        }
+        body.dark .form-control, body.dark .form-select {
+            background: #181c20;
+            color: #e9ecef;
+            border-color: #343a40;
+        }
+        body.dark .form-control:focus, body.dark .form-select:focus {
+            background: #23272f;
+            color: #e9ecef;
+        }
+        body.dark .btn, body.dark .btn:focus {
+            background: #23272f;
+            color: #e9ecef;
+            border-color: #343a40;
+        }
+        body.dark .bg-light {
+            background: #23272f !important;
+            color: #e9ecef !important;
+        }
+        body.dark .bg-white {
+            background: #23272f !important;
+            color: #e9ecef !important;
+        }
+        body.dark .bg-warning {
+            background: #b08900 !important;
+            color: #23272f !important;
+        }
+        body.dark .bg-primary {
+            background: #0d6efd !important;
+            color: #fff !important;
+        }
+        body.dark .text-dark {
+            color: #e9ecef !important;
+        }
+        body.dark .text-secondary {
+            color: #b0b8c1 !important;
+        }
+        @media (max-width: 768px) {
+            .container { padding: 10px 2vw; }
+            .log-area { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Botão de alternância de tema -->
+    <button id="themeToggle" class="btn btn-outline-secondary position-fixed" style="top: 18px; right: 18px; z-index: 9999; border-radius: 50%; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+        <span id="themeIcon" class="bi bi-moon"></span>
+    </button>
+    <div class="container">
+        <h2 class="mb-4 text-primary d-flex align-items-center gap-2">
+            <img src="/assets/logo-md-antigo.jpg" alt="Logo da Empresa" width="38" height="38" style="margin-right:8px; object-fit:contain; border-radius:6px;">
+            Template em Lote <span class="fs-5 text-secondary">x Infobip</span>
+        </h2>
+        
+        <!-- Configuração de Sender -->
+        <div class="card mb-4 border-warning">
+            <div class="card-header bg-warning text-dark fw-bold">Configuração de Sender</div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label">Selecionar Sender Existente</label>
+                        <div class="position-relative">
+                            <input type="text" class="form-control" id="senderSearch" placeholder="Carregando..." autocomplete="off" autofocus>
+                            <input type="hidden" id="senderSelect">
+                            <div id="senderDropdown" class="list-group position-absolute w-100 shadow-sm" style="z-index:1050; max-height:280px; overflow-y:auto; display:none;"></div>
+                        </div>
+                        <div class="form-text">Digite parte do número (ex: 95475-6661) ou do nome para filtrar.</div>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-dark w-100 d-flex align-items-center justify-content-center gap-1" id="btnRefreshSenders">
+                            <span class="spinner-border spinner-border-sm me-1 d-none" id="refreshSpinner"></span>🔄 Atualizar
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">API Key Interna (Se configurado)</label>
+                        <input type="password" class="form-control" id="internalApiKey" placeholder="Sua chave secreta para uso via ngrok">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-white fw-bold">Definir Template Base</div>
+                    <div class="card-body">
+                        <form id="templateForm">
+                            <div class="mb-3">
+                                <label class="form-label">Imagem de Cabeçalho (JPG)</label>
+                                <input type="file" class="form-control" id="tplHeaderImageFile" accept="image/jpeg">
+                                <div class="form-text">Opcional. Apenas JPG. Requer URL pública (ngrok) — não funciona em localhost.</div>
+                                <img id="tplHeaderImagePreview" src="" alt="Preview Header" style="display:none; margin-top:8px; max-width:120px; border-radius:8px; border:1px solid #ccc;" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">OU URL pública da imagem (JPG)</label>
+                                <input type="url" class="form-control" id="tplHeaderImageUrl" placeholder="https://.../imagem.jpg">
+                                <div class="form-text">Recomendado nesta rede. Cole um link público direto da imagem (a Infobip precisa conseguir baixar: JPG direto, https, sem redirecionamento). Se preenchido, ignora o arquivo acima.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Nome Base do Template</label>
+                                <input type="text" class="form-control" id="tplName" placeholder="ex: aviso_vencimento" required>
+                                <div class="form-text">Será gerado: nome_1, nome_2... se > 1 cópia</div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Idioma</label>
+                                    <select class="form-select" id="tplLang">
+                                        <option value="pt_BR">Português (Brasil)</option>
+                                        <option value="en_US">Inglês (EUA)</option>
+                                        <option value="es_ES">Espanhol</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Quantidade de Cópias</label>
+                                    <input type="number" class="form-control" id="tplCopiesCount" value="1" min="1" max="100">
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Categoria</label>
+                                <select class="form-select" id="tplCategory">
+                                    <option value="UTILITY">UTILITY (utilitário/transacional)</option>
+                                    <option value="MARKETING">MARKETING (divulgação/oferta)</option>
+                                    <option value="AUTHENTICATION">AUTHENTICATION (códigos OTP)</option>
+                                </select>
+                                <div class="form-text">Use MARKETING para mensagens promocionais ("novidade", oferta) — UTILITY com tom de divulgação costuma ser reprovado pela Meta.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Texto do Corpo</label>
+                                <textarea class="form-control" id="tplBody" rows="6" placeholder="Olá {{1}}, seu boleto vence hoje." required>Ola {{1}}, tudo bem?
+
+Estamos entrando em contato para informar que: {{2}}
+
+ {{3}}.
+
+Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.</textarea>
+                                <div class="form-text">Para variaveis use {{1}}, {{2}}. Os exemplos padrao ja serao preenchidos automaticamente. A Meta reprova templates com muitas variaveis para pouco texto: mantenha ao menos ~20 caracteres de texto fixo por variavel.</div>
+                                <div class="form-text fw-bold" id="tplVariablesPreview"></div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Botão Click to URL</label>
+                                <input type="url" class="form-control" id="tplButtonUrl" placeholder="https://wa.me/SEU_NUMERO">
+                                <div class="form-text">Opcional. Exemplo: link para WhatsApp ou site.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Botão "Sair" (URL da landing page de blacklist)</label>
+                                <input type="url" class="form-control" id="tplOptOutUrl" placeholder="https://seusite.com.br/sair">
+                                <div class="form-text">Opcional. Se preenchido, adiciona um segundo botão Click to URL com o texto "Sair". Deve começar com https://. Vazio = template sem esse botão.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Footer do Template</label>
+                                <input type="text" class="form-control" id="tplFooter" placeholder="Digite &quot;sair&quot; para não receber mais mensagens">
+                                <div class="form-text">Opcional. Se preenchido, será enviado no footer do template.</div>
+                            </div>
+
+                            <button type="button" id="btnAddToQueue" class="btn btn-success w-100 d-flex align-items-center justify-content-center gap-1">
+                                <span class="bi bi-plus-circle me-1"></span>Adicionar à Fila
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <!-- Fila (Mantida igual, mas lógica JS abaixo muda) -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                        Fila de Criação
+                        <span class="badge bg-primary rounded-pill" id="queueCount">0</span>
+                    </div>
+                    <div class="card-body p-2 bg-light" id="queueList" style="height: 380px; overflow-y: auto;">
+                        <div class="text-center text-muted mt-5">Nenhum template na fila</div>
+                    </div>
+                    <div class="card-footer">
+                        <button class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-1" id="btnProcess" disabled>
+                            <span class="bi bi-gear me-1"></span>Criar Templates na Infobip
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header bg-dark text-white d-flex align-items-center gap-2">
+                <span class="bi bi-terminal"></span>Log de Execução
+            </div>
+            <div class="card-body p-0">
+                <div class="log-area" id="logArea">Aguardando início...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ícones Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script>
+        const MAX_LOG_LINES = 200;
+
+        function log(msg, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const color = type === 'error' ? '#ff6b6b' : (type === 'success' ? '#51cf66' : '#fff');
+            if (logArea.childElementCount === 0 && logArea.textContent.trim().startsWith('Aguardando')) {
+                logArea.textContent = '';
+            }
+            const entry = document.createElement('div');
+            entry.style.color = color;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            logArea.appendChild(entry);
+
+            while (logArea.childElementCount > MAX_LOG_LINES) {
+                logArea.removeChild(logArea.firstElementChild);
+            }
+
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        // --- Log em tempo real via SSE ---
+        let logStreamConnected = false;
+        let logStream;
+        let logReconnectTimer;
+
+        function startLogStream() {
+            if (logStream) return;
+            logStream = new EventSource('/api/logs/stream');
+
+            logStream.onopen = () => {
+                logStreamConnected = true;
+            };
+
+            logStream.onerror = () => {
+                logStreamConnected = false;
+                logStream.close();
+                logStream = null;
+
+                if (!logReconnectTimer) {
+                    logReconnectTimer = setTimeout(() => {
+                        logReconnectTimer = null;
+                        startLogStream();
+                    }, 3000);
+                }
+            };
+
+            logStream.onmessage = (event) => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    log(payload.message, payload.type || 'info');
+                } catch (e) {
+                    log(event.data, 'info');
+                }
+            };
+        }
+
+        startLogStream();
+
+        // --- Preview de Header Image por arquivo ---
+        const tplHeaderImageFile = document.getElementById('tplHeaderImageFile');
+        const tplHeaderImagePreview = document.getElementById('tplHeaderImagePreview');
+        tplHeaderImageFile.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) {
+                tplHeaderImagePreview.style.display = 'none';
+                tplHeaderImagePreview.src = '';
+                return;
+            }
+            if (file.type !== 'image/jpeg') {
+                alert('Apenas arquivos JPG são permitidos!');
+                tplHeaderImageFile.value = '';
+                tplHeaderImagePreview.style.display = 'none';
+                tplHeaderImagePreview.src = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                tplHeaderImagePreview.src = ev.target.result;
+                tplHeaderImagePreview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // --- Alternância de Tema (único e funcional) ---
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        function setTheme(dark) {
+            if (dark) {
+                document.body.classList.add('dark');
+                themeIcon.classList.remove('bi-sun');
+                themeIcon.classList.add('bi-moon');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.classList.remove('dark');
+                themeIcon.classList.remove('bi-moon');
+                themeIcon.classList.add('bi-sun');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        // Detecta preferência inicial
+        const userPref = localStorage.getItem('theme');
+        if (userPref === 'dark' || (!userPref && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            setTheme(true);
+        } else {
+            setTheme(false);
+        }
+        themeToggle.onclick = () => {
+            setTheme(!document.body.classList.contains('dark'));
+        };
+
+        let templateQueue = [];
+
+        // --- Gerenciamento de Senders ---
+        let allSendersData = [];
+        const senderSearch = document.getElementById('senderSearch');
+        const senderHidden = document.getElementById('senderSelect');
+        const senderDropdown = document.getElementById('senderDropdown');
+
+        function senderLabel(s) {
+            const mark = s.status === 'VERIFIED' ? '✅' : '⏳';
+            return `${mark} ${s.displayName || s.phoneNumber} (${s.phoneNumber})`;
+        }
+
+        function renderSenderOptions(filterText) {
+            const q = (filterText || '').trim().toLowerCase();
+            const qDigits = q.replace(/\D/g, '');
+            const matches = allSendersData.filter(s => {
+                const phone = String(s.phoneNumber || '');
+                const name = String(s.displayName || '').toLowerCase();
+                if (!q) return true;
+                const byPhone = qDigits && phone.replace(/\D/g, '').includes(qDigits);
+                const byName = name.includes(q);
+                return byPhone || byName;
+            }).slice(0, 100); // limita o que renderiza por vez
+
+            senderDropdown.replaceChildren();
+            if (matches.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'list-group-item text-muted';
+                empty.textContent = 'Nenhum sender encontrado';
+                senderDropdown.appendChild(empty);
+            } else {
+                matches.forEach(s => {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'list-group-item list-group-item-action';
+                    item.textContent = senderLabel(s);
+                    item.addEventListener('mousedown', (ev) => {
+                        ev.preventDefault(); // evita o blur fechar antes do clique
+                        senderHidden.value = s.phoneNumber;
+                        senderSearch.value = senderLabel(s);
+                        senderDropdown.style.display = 'none';
+                    });
+                    senderDropdown.appendChild(item);
+                });
+            }
+            senderDropdown.style.display = 'block';
+        }
+
+        senderSearch.addEventListener('input', () => {
+            senderHidden.value = ''; // qualquer digitação invalida a selecao anterior
+            renderSenderOptions(senderSearch.value);
+        });
+        senderSearch.addEventListener('focus', () => {
+            if (allSendersData.length) renderSenderOptions(senderSearch.value);
+        });
+        senderSearch.addEventListener('blur', () => {
+            setTimeout(() => { senderDropdown.style.display = 'none'; }, 150);
+        });
+
+        async function loadSenders() {
+            const spinner = document.getElementById('refreshSpinner');
+            if (spinner) spinner.classList.remove('d-none');
+            senderSearch.value = '';
+            senderHidden.value = '';
+            senderSearch.placeholder = 'Carregando...';
+            senderSearch.disabled = true;
+            try {
+                const res = await fetch('/api/senders');
+                allSendersData = await res.json();
+                senderSearch.placeholder = `Buscar entre ${allSendersData.length} senders...`;
+            } catch (e) {
+                allSendersData = [];
+                senderSearch.placeholder = 'Erro ao carregar senders';
+            } finally {
+                senderSearch.disabled = false;
+                if (spinner) spinner.classList.add('d-none');
+            }
+        }
+
+        document.getElementById('btnRefreshSenders').onclick = loadSenders;
+        loadSenders(); // Load on start
+
+        // --- Fila de Templates ---
+        const btnAddToQueue = document.getElementById('btnAddToQueue');
+        const DEFAULT_BODY_TEXT = `Ola {{1}}, tudo bem?
+
+Estamos entrando em contato para informar que: {{2}}
+
+ {{3}}.
+
+Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
+        // Exemplos = apenas o VALOR da variavel (sem repetir o texto fixo do corpo).
+        const DEFAULT_VARIABLE_EXAMPLES = {
+            '{{1}}': 'Flavia',
+            '{{2}}': 'Recebemos a confirmação do pagamento',
+            '{{3}}': 'Protocolo de atendimento Nº 89011762',
+            '{{4}}': 'Receber seu comprovante de número 18766528XP'
+        };
+
+        function normalizeTemplateName(rawName) {
+            return rawName.trim().toLowerCase().replace(/\s+/g, '_');
+        }
+
+        function collectVariableExamples(bodyText) {
+            const matches = bodyText.match(/\{\{\d+\}\}/g) || [];
+            // Ordena por numero da variavel: a API espera examples[0] = {{1}}, examples[1] = {{2}}...
+            const unique = Array.from(new Set(matches))
+                .sort((a, b) => parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10));
+            const examples = [];
+
+            for (const variableKey of unique) {
+                const number = variableKey.replace(/\D/g, '');
+                examples.push(DEFAULT_VARIABLE_EXAMPLES[variableKey] || `Exemplo${number}`);
+            }
+
+            return examples;
+        }
+
+        // --- Preview ao vivo: quantas variaveis e se havera botao ---
+        const tplVariablesPreview = document.getElementById('tplVariablesPreview');
+        function updateVariablesPreview() {
+            const bodyText = document.getElementById('tplBody').value;
+            const buttonUrl = document.getElementById('tplButtonUrl').value.trim();
+            const optOutUrl = document.getElementById('tplOptOutUrl').value.trim();
+            const unique = Array.from(new Set(bodyText.match(/\{\{\d+\}\}/g) || []));
+
+            const varsLabel = unique.length > 0
+                ? `${unique.length} variável(is) detectada(s): ${unique.join(', ')}`
+                : 'Nenhuma variável detectada';
+            const buttonLabel = buttonUrl ? 'com botão' : 'sem botão';
+            const exitLabel = optOutUrl ? 'com botão "Sair"' : 'sem botão "Sair"';
+
+            tplVariablesPreview.textContent = `${varsLabel} — ${buttonLabel} — ${exitLabel}`;
+        }
+        document.getElementById('tplBody').addEventListener('input', updateVariablesPreview);
+        document.getElementById('tplButtonUrl').addEventListener('input', updateVariablesPreview);
+        document.getElementById('tplOptOutUrl').addEventListener('input', updateVariablesPreview);
+        updateVariablesPreview();
+
+        // A Meta reprova o template ("too many variables for its length") quando ha
+        // pouco texto fixo para a quantidade de variaveis. O limiar observado fica
+        // em torno de 20 caracteres de texto fixo por variavel.
+        const MIN_CHARS_PER_VARIABLE = 20;
+
+        function checkBodyBeforeQueue(bodyText) {
+            const trimmed = bodyText.trim();
+            const variables = new Set(trimmed.match(/\{\{\d+\}\}/g) || []);
+
+            if (variables.size === 0) return true;
+
+            if (/^\{\{\d+\}\}/.test(trimmed) || /\{\{\d+\}\}$/.test(trimmed)) {
+                alert('O corpo nao pode comecar nem terminar com uma variavel. Adicione texto fixo antes/depois.');
+                return false;
+            }
+
+            const staticChars = trimmed.replace(/\{\{\d+\}\}/g, '').length;
+            const required = variables.size * MIN_CHARS_PER_VARIABLE;
+
+            if (staticChars < required) {
+                const missing = required - staticChars;
+                return confirm(
+                    `Risco de reprovacao pela Meta: "too many variables for its length".\n\n` +
+                    `Texto fixo: ${staticChars} caracteres para ${variables.size} variaveis ` +
+                    `(${(staticChars / variables.size).toFixed(1)} por variavel).\n` +
+                    `Recomendado: pelo menos ${required} caracteres — faltam ~${missing}.\n\n` +
+                    `Aumente o texto fixo ou remova variaveis.\n\nAdicionar na fila mesmo assim?`
+                );
+            }
+
+            return true;
+        }
+
+        function buildTemplateStructure({ bodyText, buttonUrl, optOutUrl, footerText }) {
+            const structure = {
+                type: 'TEXT',
+                body: { text: bodyText }
+            };
+
+            const examples = collectVariableExamples(bodyText);
+            if (examples.length > 0) {
+                structure.body.examples = examples;
+            }
+
+            const buttons = [];
+            if (buttonUrl) {
+                buttons.push({
+                    type: 'URL',
+                    text: 'Clique Aqui',
+                    url: buttonUrl
+                });
+            }
+            if (optOutUrl) {
+                buttons.push({
+                    type: 'URL',
+                    text: 'Sair',
+                    url: optOutUrl
+                });
+            }
+            if (buttons.length > 0) {
+                structure.buttons = buttons;
+            }
+
+            if (footerText) {
+                structure.footer = {
+                    text: footerText
+                };
+            }
+
+            return structure;
+        }
+
+        function getHeaderImageOrNull() {
+            const file = tplHeaderImageFile.files?.[0] || null;
+            if (!file) return null;
+            if (file.type !== 'image/jpeg') {
+                alert('Apenas arquivos JPG são permitidos!');
+                tplHeaderImageFile.value = '';
+                tplHeaderImagePreview.style.display = 'none';
+                tplHeaderImagePreview.src = '';
+                return null;
+            }
+            return file;
+        }
+
+        btnAddToQueue.addEventListener('click', async (e) => {
+            e.preventDefault();
+
+            const rawName = document.getElementById('tplName').value;
+            const bodyText = document.getElementById('tplBody').value;
+            const lang = document.getElementById('tplLang').value;
+            const copies = parseInt(document.getElementById('tplCopiesCount').value, 10) || 1;
+            const buttonUrl = document.getElementById('tplButtonUrl').value.trim();
+            const optOutUrl = document.getElementById('tplOptOutUrl').value.trim();
+            const footerText = document.getElementById('tplFooter').value.trim();
+            const category = document.getElementById('tplCategory').value || 'UTILITY';
+            const headerImageUrl = document.getElementById('tplHeaderImageUrl').value.trim();
+
+            if (!rawName.trim()) {
+                alert('Informe o nome do template.');
+                return;
+            }
+            if (!bodyText.trim()) {
+                alert('Informe o texto do corpo.');
+                return;
+            }
+            if (optOutUrl && !/^https:\/\//i.test(optOutUrl)) {
+                alert('A URL do botao "Sair" (landing page de blacklist) precisa comecar com https://');
+                return;
+            }
+            if (!checkBodyBeforeQueue(bodyText)) {
+                return;
+            }
+
+            const name = normalizeTemplateName(rawName);
+            const structure = buildTemplateStructure({ bodyText, buttonUrl, optOutUrl, footerText });
+            let headerImage = getHeaderImageOrNull();
+
+            if (headerImageUrl) {
+                // URL publica tem prioridade: vai direto no template (sem upload local / ngrok).
+                if (!/^https:\/\//i.test(headerImageUrl)) {
+                    alert('A URL da imagem precisa comecar com https://');
+                    return;
+                }
+                structure.header = { format: 'IMAGE', example: headerImageUrl };
+                structure.type = 'MEDIA';
+                headerImage = null; // ignora o arquivo quando ha URL
+            } else if (headerImage) {
+                // Sem URL: usa o arquivo enviado (o arquivo vai no multipart)
+                structure.header = { type: 'IMAGE' };
+            }
+
+            templateQueue.push({
+                baseName: name,
+                copies,
+                payload: {
+                    name,
+                    language: lang,
+                    category,
+                    structure
+                },
+                headerImage
+            });
+
+            updateQueueUI();
+
+            document.getElementById('tplName').value = '';
+            document.getElementById('tplBody').value = DEFAULT_BODY_TEXT;
+            tplHeaderImageFile.value = '';
+            tplHeaderImagePreview.style.display = 'none';
+            tplHeaderImagePreview.src = '';
+            document.getElementById('tplHeaderImageUrl').value = '';
+            document.getElementById('tplButtonUrl').value = '';
+            document.getElementById('tplOptOutUrl').value = '';
+            document.getElementById('tplFooter').value = '';
+            document.getElementById('tplName').focus();
+            updateVariablesPreview();
+
+            btnAddToQueue.classList.add('btn-success');
+            setTimeout(() => btnAddToQueue.classList.remove('btn-success'), 400);
+        });
+
+        // Atualizar UI da Fila
+        function updateQueueUI() {
+            const list = document.getElementById('queueList');
+            const btn = document.getElementById('btnProcess');
+            const count = document.getElementById('queueCount');
+            
+            count.textContent = templateQueue.length;
+            btn.disabled = templateQueue.length === 0;
+
+            if (templateQueue.length === 0) {
+                list.innerHTML = '<div class="text-center text-muted mt-5">Nenhum template na fila</div>';
+                return;
+            }
+
+            list.replaceChildren();
+            const fragment = document.createDocumentFragment();
+
+            templateQueue.forEach((t, index) => {
+                const card = document.createElement('div');
+                card.className = 'template-card';
+
+                const header = document.createElement('div');
+                header.className = 'd-flex justify-content-between align-items-center';
+
+                const title = document.createElement('strong');
+                title.textContent = t.baseName;
+
+                if (t.copies > 1) {
+                    const badge = document.createElement('span');
+                    badge.className = 'badge bg-info ms-2';
+                    badge.textContent = `${t.copies} copias`;
+                    title.appendChild(badge);
+                }
+
+                const removeButton = document.createElement('button');
+                removeButton.className = 'btn btn-sm btn-outline-danger d-flex align-items-center gap-1';
+                removeButton.title = 'Remover';
+                removeButton.innerHTML = '<span class="bi bi-trash"></span>';
+                removeButton.addEventListener('click', () => removeFromQueue(index));
+
+                const meta = document.createElement('div');
+                meta.className = 'small text-muted';
+                meta.textContent = `${t.payload.language} | ${t.payload.category}`;
+
+                const preview = document.createElement('div');
+                preview.className = 'mt-2 small text-truncate';
+                preview.textContent = t.payload.structure.body.text;
+
+                header.appendChild(title);
+                header.appendChild(removeButton);
+                card.appendChild(header);
+                card.appendChild(meta);
+                card.appendChild(preview);
+                fragment.appendChild(card);
+            });
+
+            list.appendChild(fragment);
+        }
+
+        window.removeFromQueue = (index) => {
+            templateQueue.splice(index, 1);
+            updateQueueUI();
+        };
+
+        // Processar Fila
+        document.getElementById('btnProcess').addEventListener('click', async () => {
+            const btn = document.getElementById('btnProcess');
+            let sender = senderHidden.value;
+
+            // Fallback: digitou um numero mas nao clicou na lista -> resolve se houver match unico.
+            if (!sender) {
+                const qDigits = senderSearch.value.replace(/\D/g, '');
+                if (qDigits) {
+                    const hits = allSendersData.filter(s => String(s.phoneNumber || '').replace(/\D/g, '').includes(qDigits));
+                    if (hits.length === 1) {
+                        sender = hits[0].phoneNumber;
+                        senderHidden.value = sender;
+                        senderSearch.value = senderLabel(hits[0]);
+                    }
+                }
+            }
+
+            if (!sender) {
+                alert('Selecione um SENDER na lista (digite parte do numero e clique no resultado).');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Processando...';
+            log(`Iniciando envio para Sender: ${sender}...`, 'info');
+
+            try {
+                const apiKey = document.getElementById('internalApiKey')?.value || '';
+                
+                // Processa item por item da fila (cada item pode gerar v?rias c?pias)
+                for (const item of templateQueue) {
+                    const hasImage = Boolean(item.headerImage);
+                    let response;
+
+                    if (hasImage) {
+                        const formData = new FormData();
+                        formData.append('sender', sender);
+                        formData.append('copies', item.copies);
+                        formData.append('templates', JSON.stringify([item.payload]));
+                        formData.append('headerImage', item.headerImage);
+                        response = await fetch('/api/templates/infobip', {
+                            method: 'POST',
+                            headers: { ...(apiKey ? {'x-api-key': apiKey} : {}) },
+                            body: formData
+                        });
+                    } else {
+                        response = await fetch('/api/templates/infobip', {
+                            method: 'POST',
+                            headers: { 
+                                'Content-Type': 'application/json',
+                                ...(apiKey ? {'x-api-key': apiKey} : {})
+                            },
+                            body: JSON.stringify({
+                                sender,
+                                copies: item.copies,
+                                templates: [item.payload]
+                            })
+                        });
+                    }
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        log(`? Erro ao processar item: ${result.error || response.statusText}`, 'error');
+                        continue;
+                    }
+
+                    if (!logStreamConnected) {
+                        if (result.headerImageUrl) {
+                            log(`??? Imagem enviada: ${result.headerImageUrl}`, 'info');
+                        }
+
+                        if (result.results) {
+                            result.results.forEach(res => {
+                                if (res.success) {
+                                    log(`? Template criado: ${res.name}`, 'success');
+                                } else {
+                                    log(`? Erro em ${res.name}: ${typeof res.error === 'object' ? JSON.stringify(res.error) : res.error}`, 'error');
+                                }
+                            });
+                        } else {
+                            log('? Resposta inesperada da API ao criar template.', 'error');
+                        }
+                    }
+                }
+                templateQueue = [];
+                updateQueueUI();
+                log('Fila finalizada.', 'info');
+            } catch (error) {
+                log(`Erro de conex?o: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '?? Criar Templates na Infobip';
+            }
+        });
+</script>
+</body>
+</html>

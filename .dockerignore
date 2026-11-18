@@ -1,0 +1,9 @@
+node_modules
+npm-debug.log
+.env
+.git
+.gitignore
+fix.ipynb
+scripts/ngrok-local.ps1
+ngrok-local.yml
+*.md

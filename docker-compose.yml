@@ -1,0 +1,17 @@
+services:
+  templatelote:
+    build: .
+    container_name: templatelote
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./uploads:/app/uploads
+    ports:
+      - "8090:3001"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
