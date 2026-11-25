@@ -93,24 +93,96 @@ function broadcastLog(payload) {
 
 // Configurações das APIs
 // Garante que a chave não tenha 'App ' duplicado se o usuário colocou no .env
-const RAW_KEY = process.env.INFOBIP_API_KEY || '';
-const INFOBIP_API_KEY = RAW_KEY.startsWith('App ') ? RAW_KEY.split(' ')[1] : RAW_KEY;
-// Garante que a URL base tenha https://
-let rawBaseUrl = process.env.INFOBIP_BASE_URL || '';
-if (rawBaseUrl && !rawBaseUrl.startsWith('http')) rawBaseUrl = 'https://' + rawBaseUrl;
-const INFOBIP_BASE_URL = rawBaseUrl.replace(/\/$/, ''); // remove barra final se houver
+function normalizeApiKey(raw) {
+    const key = String(raw || '').trim();
+    return /^App\s+/i.test(key) ? key.replace(/^App\s+/i, '') : key;
+}
+// Garante que a URL base tenha https:// e nao tenha barra final
+function normalizeBaseUrl(raw) {
+    let url = String(raw || '').trim();
+    if (!url) return '';
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    return url.replace(/\/+$/, '');
+}
+
+const INFOBIP_API_KEY = normalizeApiKey(process.env.INFOBIP_API_KEY);
+const INFOBIP_BASE_URL = normalizeBaseUrl(process.env.INFOBIP_BASE_URL);
 const SENDER_LOOKUP_TIMEOUT_MS = Math.min(
     Math.max(parseInt(process.env.SENDER_LOOKUP_TIMEOUT_MS || '30000', 10) || 30000, 2000),
     120000
 );
-const infobipClient = axios.create({
-    baseURL: INFOBIP_BASE_URL || undefined,
-    timeout: 30000,
-    headers: {
-        'Authorization': `App ${INFOBIP_API_KEY}`,
-        'Accept': 'application/json'
+
+function createInfobipClient(baseUrl, apiKey) {
+    return axios.create({
+        baseURL: baseUrl || undefined,
+        timeout: 30000,
+        headers: {
+            'Authorization': `App ${apiKey}`,
+            'Accept': 'application/json'
+        }
+    });
+}
+
+// --- Multi-conta ---
+// A tela pode mandar a conta Infobip nos headers x-infobip-base-url / x-infobip-api-key.
+// Sem esses headers, vale a conta padrao do .env (comportamento antigo).
+// So aceitamos hosts da Infobip (ex: xxxx.api.infobip.com, xxxx.api-us.infobip.com) para o
+// servidor nao virar proxy para qualquer endereco (SSRF).
+const INFOBIP_HOST_RE = /^[a-z0-9-]+\.api(-[a-z0-9]+)?\.infobip\.com$/i;
+
+class InfobipAccountError extends Error {}
+
+function resolveInfobipAccount(req) {
+    const headerBaseUrl = req.get('x-infobip-base-url');
+    const headerApiKey = req.get('x-infobip-api-key');
+
+    if (headerBaseUrl || headerApiKey) {
+        if (!headerBaseUrl || !headerApiKey) {
+            throw new InfobipAccountError('Informe a Base URL e a API Key da conta Infobip.');
+        }
+        const baseUrl = normalizeBaseUrl(headerBaseUrl);
+        let parsed;
+        try { parsed = new URL(baseUrl); } catch (e) {
+            throw new InfobipAccountError('Base URL da Infobip invalida.');
+        }
+        if (parsed.protocol !== 'https:' || !INFOBIP_HOST_RE.test(parsed.hostname) || parsed.pathname !== '/') {
+            throw new InfobipAccountError('Base URL precisa ser do tipo https://xxxx.api.infobip.com (copie do portal da Infobip).');
+        }
+        const apiKey = normalizeApiKey(headerApiKey);
+        const host = parsed.hostname.toLowerCase();
+        return {
+            baseUrl: `https://${host}`,
+            apiKey,
+            host,
+            isDefault: false,
+            client: createInfobipClient(`https://${host}`, apiKey)
+        };
     }
-});
+
+    if (!INFOBIP_API_KEY || !INFOBIP_BASE_URL) {
+        throw new InfobipAccountError('Nenhuma conta Infobip informada na tela e o .env nao tem INFOBIP_API_KEY / INFOBIP_BASE_URL.');
+    }
+    return {
+        baseUrl: INFOBIP_BASE_URL,
+        apiKey: INFOBIP_API_KEY,
+        host: (() => { try { return new URL(INFOBIP_BASE_URL).hostname.toLowerCase(); } catch { return 'default'; } })(),
+        isDefault: true,
+        client: defaultInfobipClient
+    };
+}
+
+const defaultInfobipClient = createInfobipClient(INFOBIP_BASE_URL, INFOBIP_API_KEY);
+
+// Middleware: resolve a conta e guarda em req.infobip (400 se a conta informada for invalida)
+function withInfobipAccount(req, res, next) {
+    try {
+        req.infobip = resolveInfobipAccount(req);
+        return next();
+    } catch (e) {
+        if (e instanceof InfobipAccountError) return res.status(400).json({ error: e.message });
+        return next(e);
+    }
+}
 
 const SENDERS_FILE = path.join(__dirname, 'senders.json');
 
@@ -183,20 +255,30 @@ function saveSender(senderData) {
 // --- Cache em disco da lista de senders vinda da Infobip ---
 // Como a rede/proxy daqui as vezes derruba a paginacao e a lista volta incompleta,
 // guardamos a uniao acumulada. Assim a lista NUNCA regride: cada busca so acrescenta.
+// Cada conta Infobip tem o seu cache (senao os senders de contas diferentes se misturam).
+// A conta padrao do .env continua no arquivo antigo senders-cache.json.
 const SENDERS_CACHE_FILE = path.join(__dirname, 'senders-cache.json');
+const SENDERS_CACHE_DIR = path.join(__dirname, 'senders-cache');
 
-function readSenderCache() {
+function senderCacheFileFor(account) {
+    if (!account || account.isDefault) return SENDERS_CACHE_FILE;
+    const safeHost = String(account.host || 'conta').replace(/[^a-z0-9.-]/gi, '_');
+    return path.join(SENDERS_CACHE_DIR, `${safeHost}.json`);
+}
+
+function readSenderCache(account) {
     try {
-        if (!fs.existsSync(SENDERS_CACHE_FILE)) return [];
-        const data = JSON.parse(fs.readFileSync(SENDERS_CACHE_FILE, 'utf8'));
+        const file = senderCacheFileFor(account);
+        if (!fs.existsSync(file)) return [];
+        const data = JSON.parse(fs.readFileSync(file, 'utf8'));
         return Array.isArray(data) ? data : [];
     } catch (e) { return []; }
 }
 
-function mergeAndPersistSenders(freshList) {
+function mergeAndPersistSenders(account, freshList) {
     const byPhone = new Map();
     const keyOf = v => String(v || '').replace(/\D+/g, '');
-    for (const s of readSenderCache()) {
+    for (const s of readSenderCache(account)) {
         const p = keyOf(s.phoneNumber);
         if (p) byPhone.set(p, s);
     }
@@ -206,13 +288,29 @@ function mergeAndPersistSenders(freshList) {
         byPhone.set(p, { ...(byPhone.get(p) || {}), ...s }); // dado fresco sobrescreve
     }
     const merged = Array.from(byPhone.values());
-    try { fs.writeFileSync(SENDERS_CACHE_FILE, JSON.stringify(merged, null, 2)); } catch (e) {}
+    try {
+        const file = senderCacheFileFor(account);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(merged, null, 2));
+    } catch (e) {}
     return merged;
 }
 
 // Rota de teste
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'API está funcionando' });
+});
+
+// Qual e a conta padrao do .env (so nome e host; a chave nunca sai do servidor)
+app.get('/api/infobip/default-account', (req, res) => {
+    const configured = Boolean(INFOBIP_API_KEY && INFOBIP_BASE_URL);
+    let host = '';
+    try { host = configured ? new URL(INFOBIP_BASE_URL).hostname : ''; } catch (e) {}
+    res.json({
+        configured,
+        name: String(process.env.INFOBIP_ACCOUNT_NAME || '').trim() || null,
+        host
+    });
 });
 
 // Stream de logs (Server-Sent Events)
@@ -261,12 +359,19 @@ app.post('/api/senders/local', (req, res) => {
 app.get('/api/senders', async (req, res) => {
     let allSenders = [];
 
-    console.log('[DEBUG] Tentando buscar senders na API...');
-    
-    if (!INFOBIP_API_KEY || !INFOBIP_BASE_URL) {
-        console.error('[ERRO] INFOBIP_API_KEY e INFOBIP_BASE_URL devem estar definidas no .env');
-        return res.json(readSenderCache());
+    let account;
+    try {
+        account = resolveInfobipAccount(req);
+    } catch (e) {
+        if (!(e instanceof InfobipAccountError)) throw e;
+        // Sem conta valida: avisa a tela, mas devolve o cache da conta padrao (comportamento antigo).
+        console.error(`[ERRO] ${e.message}`);
+        const hasHeaders = req.get('x-infobip-base-url') || req.get('x-infobip-api-key');
+        return hasHeaders ? res.status(400).json({ error: e.message }) : res.json(readSenderCache(null));
     }
+    const { baseUrl: INFOBIP_BASE_URL, apiKey: INFOBIP_API_KEY, client: infobipClient } = account;
+
+    console.log(`[DEBUG] Tentando buscar senders na API (conta: ${account.host})...`);
 
     function normalizeMsisdn(value) {
         const digits = String(value || '').replace(/\D+/g, '');
@@ -522,17 +627,17 @@ app.get('/api/senders', async (req, res) => {
     }
     
     // Mescla com o cache em disco (uniao acumulada) para nunca regredir em buscas parciais.
-    const merged = mergeAndPersistSenders(allSenders);
+    const merged = mergeAndPersistSenders(account, allSenders);
     console.log(`[DEBUG] Senders nesta busca: ${allSenders.length} | total acumulado (cache): ${merged.length}`);
     res.json(merged);
 });
 
 
 // Endpoint para buscar todos os números WhatsApp disponíveis na conta Infobip
-app.get('/api/available-senders', async (req, res) => {
+app.get('/api/available-senders', withInfobipAccount, async (req, res) => {
     try {
         // Busca todos os números comprados/registrados na conta
-        const response = await infobipClient.get('/numbers/1/numbers');
+        const response = await req.infobip.client.get('/numbers/1/numbers');
 
         // Filtra para manter apenas os que têm 'WHATSAPP' nas capabilities
         const numbers = response.data.numbers || [];
@@ -553,7 +658,7 @@ app.get('/api/available-senders', async (req, res) => {
 });
 
 // Passo 1: Registrar Sender (Envia SMS/Voz com PIN)
-app.post('/api/senders/register', async (req, res) => {
+app.post('/api/senders/register', withInfobipAccount, async (req, res) => {
     try {
         const { wabaId, phoneNumber, displayName, type = 'EXTERNAL_SMS' } = req.body;
 
@@ -562,7 +667,7 @@ app.post('/api/senders/register', async (req, res) => {
         }
 
         // Endpoint Infobip: Trigger Registration
-        const response = await infobipClient.post(
+        const response = await req.infobip.client.post(
             `/whatsapp/1/embedded-signup/registrations/business-account/${wabaId}/senders`,
             {
                 countryCode: phoneNumber.substring(0, 2), // Assume codigo do pais no inicio
@@ -590,7 +695,7 @@ app.post('/api/senders/register', async (req, res) => {
 });
 
 // Passo 2: Validar o Sender com o PIN
-app.post('/api/senders/verify', async (req, res) => {
+app.post('/api/senders/verify', withInfobipAccount, async (req, res) => {
     try {
         const { phoneNumber, code } = req.body;
 
@@ -599,7 +704,7 @@ app.post('/api/senders/verify', async (req, res) => {
         }
 
         // Endpoint Infobip: Verify Code
-        const response = await infobipClient.post(
+        const response = await req.infobip.client.post(
             `/whatsapp/1/embedded-signup/registrations/senders/${phoneNumber}/verification`,
             { code: code }
         );
@@ -630,7 +735,7 @@ const internalAuth = (req, res, next) => {
 app.use('/api/templates', internalAuth);
 
 // Rota para criar template em lote (Infobip)
-app.post('/api/templates/infobip', upload.single('headerImage'), async (req, res) => {
+app.post('/api/templates/infobip', withInfobipAccount, upload.single('headerImage'), async (req, res) => {
   try {
     const sender = req.body.sender;
     const copies = req.body.copies;
@@ -732,10 +837,10 @@ app.post('/api/templates/infobip', upload.single('headerImage'), async (req, res
         10
     );
     
-    console.log(`Iniciando cria??o de ${templatesToProcess.length} templates para o sender ${sender}...`);
+    console.log(`Iniciando criacao de ${templatesToProcess.length} templates para o sender ${sender} (conta: ${req.infobip.host})...`);
     broadcastLog({
         type: 'info',
-        message: `Iniciando criacao de ${templatesToProcess.length} templates para o sender ${sender}...`
+        message: `Iniciando criacao de ${templatesToProcess.length} templates para o sender ${sender} (conta: ${req.infobip.host})...`
     });
 
     const results = await processWithConcurrency(templatesToProcess, concurrency, async (template) => {
@@ -745,7 +850,7 @@ app.post('/api/templates/infobip', upload.single('headerImage'), async (req, res
              template.name = template.name.toLowerCase().replace(/\s+/g, '_');
         }
 
-        const response = await infobipClient.post(
+        const response = await req.infobip.client.post(
             `/whatsapp/2/senders/${sender}/templates`,
             template,
             {
