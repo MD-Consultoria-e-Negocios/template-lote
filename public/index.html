@@ -167,6 +167,78 @@
         .btn.is-added { filter: brightness(1.2); }
         .input-group > .btn-icon { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: 0 14px; }
         .input-group > .form-control { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+        /* Abas */
+        .app-tabs {
+            display: inline-flex; gap: 4px; padding: 4px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius-pill); box-shadow: var(--shadow-sm);
+        }
+        .app-tab {
+            display: inline-flex; align-items: center; gap: 8px;
+            border: 0; background: transparent; color: var(--text-secondary);
+            font-weight: 700; font-size: 14px; padding: 8px 18px; border-radius: var(--radius-pill);
+            transition: background .15s var(--ease), color .15s var(--ease);
+        }
+        .app-tab:hover { color: var(--heading); background: var(--surface-muted); }
+        .app-tab.is-active { background: var(--brand); color: #fff; }
+        .app-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+
+        /* Relatórios */
+        .report-status {
+            margin-top: 14px; padding: 10px 14px; border-radius: var(--radius-sm);
+            background: var(--surface-muted); border: 1px solid var(--border);
+            font-size: 14px; font-weight: 600; color: var(--heading);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .report-status.is-error { border-color: var(--danger); color: var(--danger); }
+        .report-title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; color: var(--heading); }
+        .report-filter { min-width: 240px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+        .kpi {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm); padding: 14px 16px;
+        }
+        .kpi-label {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary);
+        }
+        .kpi-label .bi { color: var(--brand-bright); }
+        .kpi.is-critical .kpi-label .bi { color: var(--danger); }
+        .kpi-value { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--heading); margin-top: 6px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+        .kpi-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+        .report-hint {
+            display: flex; gap: 8px; align-items: flex-start; margin: -8px 0 20px;
+            font-size: 13px; color: var(--text-secondary);
+        }
+        .report-hint .bi { color: var(--brand-bright); margin-top: 2px; }
+        .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-muted); border: 1px solid var(--border); }
+        .seg-btn {
+            border: 0; background: transparent; color: var(--text-secondary); border-radius: var(--radius-pill);
+            font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: none; padding: 4px 12px;
+        }
+        .seg-btn.is-active { background: var(--brand); color: #fff; }
+        .seg-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+        .header-note { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text-secondary); font-size: 12px; }
+        .report-table-wrap { max-height: 420px; overflow-y: auto; }
+        .report-table { --bs-table-bg: transparent; --bs-table-color: var(--text); font-size: 14px; }
+        .report-table th {
+            position: sticky; top: 0; background: var(--surface); z-index: 1;
+            font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-strong);
+        }
+        .report-table td, .report-table th { padding: 10px 16px; border-color: var(--border); }
+        .report-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .report-table tbody tr:hover td { background: var(--surface-muted); }
+        .report-table tfoot td { font-weight: 800; color: var(--heading); border-top: 1px solid var(--border-strong); }
+        .report-empty { text-align: center; color: var(--text-secondary); padding: 24px !important; }
+        .report-raw summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+        .report-raw pre {
+            margin-top: 8px; padding: 12px; border-radius: var(--radius-sm); max-height: 240px; overflow: auto;
+            background: var(--surface-muted); border: 1px solid var(--border); font-size: 12px; color: var(--text);
+        }
+        @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 576px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi-value { font-size: 22px; } }
+
         .account-editor {
             background: var(--surface-muted); border: 1px solid var(--border);
             border-radius: var(--radius-sm); padding: 14px;
@@ -300,6 +372,17 @@
             </div>
         </div>
 
+        <!-- Abas: alternam a tela sem recarregar -->
+        <nav class="app-tabs mb-4" role="tablist" aria-label="Telas">
+            <button type="button" class="app-tab is-active" role="tab" aria-selected="true" aria-controls="view-templates" data-view="templates">
+                <span class="bi bi-ui-checks-grid"></span>Templates
+            </button>
+            <button type="button" class="app-tab" role="tab" aria-selected="false" aria-controls="view-reports" data-view="reports">
+                <span class="bi bi-bar-chart-line"></span>Relatórios
+            </button>
+        </nav>
+
+        <section id="view-templates" role="tabpanel">
         <!-- Configuração de Sender -->
         <div class="card mb-4">
             <div class="card-header"><span class="bi bi-broadcast"></span>Configuração de Sender</div>
@@ -444,6 +527,104 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.</te
                 </div>
             </div>
         </div>
+
+        </section>
+
+        <!-- Relatórios de disparos (Metrics API da Infobip) -->
+        <section id="view-reports" role="tabpanel" hidden>
+            <div class="card mb-4">
+                <div class="card-header"><span class="bi bi-funnel"></span>Relatório de disparos — WhatsApp</div>
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-6 col-lg-3">
+                            <label class="form-label" for="reportFrom">De (data e hora)</label>
+                            <input type="datetime-local" class="form-control" id="reportFrom">
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label class="form-label" for="reportTo">Até (data e hora)</label>
+                            <input type="datetime-local" class="form-control" id="reportTo">
+                        </div>
+                        <div class="col-lg-4">
+                            <span class="form-label d-block">Atalhos</span>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn btn-outline-brand btn-sm" data-range="0">Hoje</button>
+                                <button type="button" class="btn btn-outline-brand btn-sm" data-range="7">7 dias</button>
+                                <button type="button" class="btn btn-outline-brand btn-sm" data-range="30">30 dias</button>
+                                <button type="button" class="btn btn-outline-brand btn-sm" data-range="90">90 dias</button>
+                            </div>
+                        </div>
+                        <div class="col-lg-2">
+                            <button type="button" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2 py-2" id="btnRunReport">
+                                <span class="bi bi-graph-up-arrow"></span>Gerar relatório
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-text">Horário de Brasília. Usa a conta Infobip em uso (bloco acima). Até 14 dias: detalhe por hora; até 93 dias: só por dia.</div>
+                    <div class="report-status" id="reportStatus" hidden></div>
+                </div>
+            </div>
+
+            <div id="reportResult" hidden>
+                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+                    <div>
+                        <div class="eyebrow" id="reportPeriodLabel"></div>
+                        <div class="report-title">Resumo do período</div>
+                    </div>
+                    <div class="report-filter">
+                        <label class="form-label" for="reportSender">Sender</label>
+                        <select class="form-select" id="reportSender"></select>
+                    </div>
+                </div>
+
+                <div class="kpi-grid mb-4" id="reportKpis"></div>
+                <div class="report-hint" id="reportClicksHint" hidden>
+                    <span class="bi bi-info-circle"></span>
+                    <span>Cliques só são contados quando o <strong>encurtamento e rastreio de links</strong> está ligado no Broadcast no momento do disparo. Sem isso, "Clicaram" fica vazio.</span>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="card h-100">
+                            <div class="card-header justify-content-between flex-wrap">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="bi bi-calendar3"></span><span id="reportBucketTitle">Por dia</span>
+                                    <span class="header-note" id="reportBucketNote"></span>
+                                </span>
+                                <span class="seg" id="reportBucketToggle" role="group" aria-label="Agrupar por" hidden>
+                                    <button type="button" class="seg-btn is-active" data-bucket="day">Dia</button>
+                                    <button type="button" class="seg-btn" data-bucket="hour">Hora</button>
+                                </span>
+                            </div>
+                            <div class="table-responsive report-table-wrap">
+                                <table class="table report-table mb-0">
+                                    <thead><tr><th id="reportBucketCol">Dia</th><th class="num">Enviados</th><th class="num">Entregues</th><th class="num">Lidos</th><th class="num">Clicaram</th><th class="num">Falhas</th></tr></thead>
+                                    <tbody id="reportDaily"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card h-100">
+                            <div class="card-header"><span class="bi bi-exclamation-octagon"></span>Falhas por erro</div>
+                            <div class="table-responsive report-table-wrap">
+                                <table class="table report-table mb-0">
+                                    <thead><tr><th>Grupo</th><th>Código</th><th class="num">Qtde</th><th class="num">%</th></tr></thead>
+                                    <tbody id="reportErrors"></tbody>
+                                </table>
+                            </div>
+                            <div class="card-footer form-text m-0">
+                                Significado dos códigos: <a href="https://www.infobip.com/docs/essentials/api-essentials/response-status-and-error-codes" target="_blank" rel="noopener">tabela de erros da Infobip</a>.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <details class="report-raw mt-3">
+                    <summary>Colunas recebidas da Infobip (diagnóstico)</summary>
+                    <pre id="reportRaw"></pre>
+                </details>
+            </div>
+        </section>
 
         <div class="card card-inverse mt-4">
             <div class="card-header">
@@ -1258,6 +1439,349 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
                 btn.disabled = false;
                 btn.innerHTML = '<span class="bi bi-send"></span>Criar Templates na Infobip';
             }
+        });
+
+        // =====================================================================
+        // Abas (alternam a tela sem recarregar)
+        // =====================================================================
+        const appTabs = document.querySelectorAll('.app-tab');
+        function showView(view) {
+            appTabs.forEach(tab => {
+                const active = tab.dataset.view === view;
+                tab.classList.toggle('is-active', active);
+                tab.setAttribute('aria-selected', String(active));
+            });
+            document.getElementById('view-templates').hidden = view !== 'templates';
+            document.getElementById('view-reports').hidden = view !== 'reports';
+            try { sessionStorage.setItem('activeView', view); } catch (e) {}
+        }
+        appTabs.forEach(tab => tab.addEventListener('click', () => showView(tab.dataset.view)));
+        try { if (sessionStorage.getItem('activeView') === 'reports') showView('reports'); } catch (e) {}
+
+        // =====================================================================
+        // Relatórios de disparos (Metrics API da Infobip, via servidor)
+        // =====================================================================
+        const reportFrom = document.getElementById('reportFrom');
+        const reportTo = document.getElementById('reportTo');
+        const reportStatus = document.getElementById('reportStatus');
+        const reportResult = document.getElementById('reportResult');
+        const reportSender = document.getElementById('reportSender');
+        const btnRunReport = document.getElementById('btnRunReport');
+        const REPORT_POLL_MS = 3000;
+        const REPORT_TIMEOUT_MS = 3 * 60 * 1000;
+        let reportData = null;   // resultado normalizado do ultimo relatorio
+        let reportRunId = 0;     // cancela polling antigo quando um novo relatorio e pedido
+
+        const fmtInt = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString('pt-BR');
+        const fmtPct = (part, total) => (part === null || !total) ? '—' : `${(part / total * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+        // Tudo na tela é horário de Brasília (UTC-3, sem horário de verão desde 2019).
+        const BRT_OFFSET_MS = -3 * 60 * 60 * 1000;
+        const pad2 = n => String(n).padStart(2, '0');
+        // "Agora" em Brasília, como campos (usa getUTC* sobre o instante deslocado)
+        function brtParts(date) {
+            const d = new Date(date.getTime() + BRT_OFFSET_MS);
+            return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), min: d.getUTCMinutes() };
+        }
+        const toInputValue = p => `${p.y}-${pad2(p.m)}-${pad2(p.d)}T${pad2(p.h)}:${pad2(p.min)}`;
+        function brDate(iso) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(iso || ''));
+            if (!m) return String(iso || '—');
+            return m[4] ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : `${m[3]}/${m[2]}/${m[1]}`;
+        }
+        function setRange(days) {
+            const now = brtParts(new Date());
+            const start = brtParts(new Date(Date.now() - Math.max(days - 1, 0) * 86400000));
+            reportFrom.value = toInputValue({ ...start, h: 0, min: 0 });
+            reportTo.value = toInputValue(now);
+        }
+
+        // Valor de bucket da Infobip (UTC) -> Date. Aceita "2026-11-20", "2026-11-20T15:00:00Z", "2026-11-20 15", epoch.
+        function parseBucket(value) {
+            if (value === null || value === undefined || value === '') return null;
+            if (/^\d{10,13}$/.test(String(value))) {
+                const n = Number(value);
+                return new Date(String(value).length === 10 ? n * 1000 : n);
+            }
+            const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2})(?::(\d{2}))?)?/.exec(String(value));
+            if (!m) return null;
+            return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0));
+        }
+        // Chave de agrupamento + rótulo, no horário de Brasília (granularidade HOUR) ou no dia UTC (DAY)
+        function bucketKey(rawBucket, granularity, mode) {
+            const date = parseBucket(rawBucket);
+            if (!date) return { key: String(rawBucket ?? '—'), label: String(rawBucket ?? '—') };
+            if (granularity !== 'HOUR') {
+                const key = date.toISOString().slice(0, 10);
+                return { key, label: brDate(key) };
+            }
+            const p = brtParts(date);
+            const day = `${p.y}-${pad2(p.m)}-${pad2(p.d)}`;
+            if (mode === 'hour') {
+                const key = `${day}T${pad2(p.h)}`;
+                return { key, label: `${pad2(p.d)}/${pad2(p.m)} ${pad2(p.h)}:00–${pad2(p.h)}:59` };
+            }
+            return { key: day, label: brDate(day) };
+        }
+        let reportBucketMode = 'day';
+        document.querySelectorAll('#reportBucketToggle .seg-btn').forEach(btn => btn.addEventListener('click', () => {
+            reportBucketMode = btn.dataset.bucket;
+            document.querySelectorAll('#reportBucketToggle .seg-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+            renderReport();
+        }));
+        document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => setRange(parseInt(b.dataset.range, 10))));
+        setRange(7);
+
+        function setReportStatus(message, kind = 'info') {
+            reportStatus.hidden = !message;
+            reportStatus.classList.toggle('is-error', kind === 'error');
+            reportStatus.replaceChildren();
+            if (!message) return;
+            const icon = document.createElement('span');
+            if (kind === 'loading') {
+                icon.className = 'spinner-border spinner-border-sm';
+            } else {
+                icon.className = `bi ${kind === 'error' ? 'bi-exclamation-triangle' : 'bi-check-circle'}`;
+            }
+            const text = document.createElement('span');
+            text.textContent = message;
+            reportStatus.append(icon, text);
+        }
+
+        function reportHeaders() {
+            const apiKey = document.getElementById('internalApiKey')?.value || '';
+            return { 'Content-Type': 'application/json', ...(apiKey ? { 'x-api-key': apiKey } : {}), ...infobipHeaders() };
+        }
+
+        // Converte { columns, rows } da Metrics API em lista de objetos com chaves normalizadas
+        function normalizeColumnName(name) {
+            return String(name || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+        }
+        function toRecords(part) {
+            const columns = (part?.columns || []).map(c => normalizeColumnName(c.columnName ?? c.name ?? c));
+            return (part?.rows || []).map(row => {
+                const record = {};
+                if (Array.isArray(row)) {
+                    columns.forEach((col, i) => { record[col] = row[i]; });
+                } else if (row && typeof row === 'object') {
+                    Object.entries(row).forEach(([k, v]) => { record[normalizeColumnName(k)] = v; });
+                }
+                return record;
+            });
+        }
+        function pick(record, key) {
+            if (key in record) return record[key];
+            const alt = Object.keys(record).find(k => k.startsWith(key) || k.endsWith(key));
+            return alt ? record[alt] : undefined;
+        }
+        function num(value) {
+            if (value === null || value === undefined || value === '' || String(value).toUpperCase() === 'N/A') return null;
+            const n = Number(value);
+            return Number.isFinite(n) ? n : null;
+        }
+        function addNullable(a, b) {
+            if (b === null) return a;
+            return (a === null ? 0 : a) + b;
+        }
+        const isOutbound = r => {
+            const dir = String(pick(r, 'DIRECTION') ?? '').toUpperCase();
+            return !dir || dir !== 'INBOUND';
+        };
+
+        function normalizeReport(job) {
+            const granularity = job.granularity === 'HOUR' ? 'HOUR' : 'DAY';
+            const summary = toRecords(job.parts.summary).filter(isOutbound).map(r => ({
+                bucket: pick(r, granularity),
+                sender: String(pick(r, 'SENDER') ?? '—'),
+                sent: num(pick(r, 'TOTAL_SENT_TRAFFIC_COUNT')),
+                delivered: num(pick(r, 'DELIVERED_TRAFFIC_COUNT')),
+                seen: num(pick(r, 'SEEN_OPENED_TRAFFIC_COUNT')),
+                failed: num(pick(r, 'FAILED_TRAFFIC_COUNT')),
+                uniqueClicks: num(pick(r, 'UNIQUE_CLICKS_COUNT')),
+                totalClicks: num(pick(r, 'TOTAL_CLICKS_COUNT'))
+            }));
+            const errors = toRecords(job.parts.errors).filter(isOutbound).map(r => ({
+                sender: String(pick(r, 'SENDER') ?? '—'),
+                group: String(pick(r, 'ERROR_GROUP') ?? '—'),
+                code: String(pick(r, 'ERROR_CODE') ?? '—'),
+                failed: num(pick(r, 'FAILED_TRAFFIC_COUNT'))
+            })).filter(e => e.failed);
+            const columns = {
+                summary: (job.parts.summary?.columns || []).map(c => c.columnName ?? c),
+                errors: (job.parts.errors?.columns || []).map(c => c.columnName ?? c)
+            };
+            return { job, granularity, summary, errors, columns };
+        }
+
+        function renderReport() {
+            if (!reportData) return;
+            const senderFilter = reportSender.value;
+            const rows = reportData.summary.filter(r => !senderFilter || r.sender === senderFilter);
+            const errors = reportData.errors.filter(e => !senderFilter || e.sender === senderFilter);
+
+            const keys = ['sent', 'delivered', 'seen', 'failed', 'uniqueClicks', 'totalClicks'];
+            const total = Object.fromEntries(keys.map(k => [k, null]));
+            const isHourly = reportData.granularity === 'HOUR';
+            const mode = isHourly ? reportBucketMode : 'day';
+            const byDay = new Map();
+            rows.forEach(r => {
+                keys.forEach(k => { total[k] = addNullable(total[k], r[k]); });
+                const { key, label } = bucketKey(r.bucket, reportData.granularity, mode);
+                const day = byDay.get(key) || { label, ...Object.fromEntries(keys.map(k => [k, null])) };
+                keys.forEach(k => { day[k] = addNullable(day[k], r[k]); });
+                byDay.set(key, day);
+            });
+            document.getElementById('reportBucketToggle').hidden = !isHourly;
+            document.getElementById('reportBucketTitle').textContent = mode === 'hour' ? 'Por hora' : 'Por dia';
+            document.getElementById('reportBucketCol').textContent = mode === 'hour' ? 'Hora' : 'Dia';
+            document.getElementById('reportBucketNote').textContent = isHourly
+                ? '(horário de Brasília)'
+                : '(dias em UTC — para horário de Brasília use até 14 dias)';
+            const notClicked = (total.delivered !== null && total.uniqueClicks !== null)
+                ? Math.max(total.delivered - total.uniqueClicks, 0) : null;
+
+            // Indicadores (texto sempre em tokens de texto; o ícone identifica)
+            const kpis = [
+                { icon: 'bi-send', label: 'Enviados', value: total.sent, sub: senderFilter ? `Sender ${senderFilter}` : 'Todos os senders' },
+                { icon: 'bi-check2-all', label: 'Entregues', value: total.delivered, sub: `${fmtPct(total.delivered, total.sent)} dos enviados` },
+                { icon: 'bi-eye', label: 'Lidos', value: total.seen, sub: `${fmtPct(total.seen, total.delivered)} dos entregues` },
+                { icon: 'bi-hand-index', label: 'Clicaram', value: total.uniqueClicks, sub: total.uniqueClicks === null ? 'sem rastreio de cliques' : `${fmtPct(total.uniqueClicks, total.delivered)} dos entregues` },
+                { icon: 'bi-dash-circle', label: 'Não clicaram', value: notClicked, sub: notClicked === null ? 'sem rastreio de cliques' : `${fmtPct(notClicked, total.delivered)} dos entregues` },
+                { icon: 'bi-x-octagon', label: 'Falhas', value: total.failed, sub: `${fmtPct(total.failed, total.sent)} dos enviados`, critical: (total.failed || 0) > 0 }
+            ];
+            const kpiGrid = document.getElementById('reportKpis');
+            kpiGrid.replaceChildren(...kpis.map(k => {
+                const el = document.createElement('div');
+                el.className = `kpi${k.critical ? ' is-critical' : ''}`;
+                el.innerHTML = `<div class="kpi-label"><span class="bi ${k.icon}"></span></div><div class="kpi-value"></div><div class="kpi-sub"></div>`;
+                el.querySelector('.kpi-label').append(k.label);
+                el.querySelector('.kpi-value').textContent = fmtInt(k.value);
+                el.querySelector('.kpi-sub').textContent = k.sub;
+                return el;
+            }));
+            document.getElementById('reportClicksHint').hidden = !(total.uniqueClicks === null || total.uniqueClicks === 0);
+
+            // Tabela por dia
+            const dailyBody = document.getElementById('reportDaily');
+            const days = Array.from(byDay.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+            const td = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; return c; };
+            if (days.length === 0) {
+                dailyBody.innerHTML = '<tr><td colspan="6" class="report-empty">Nenhum disparo de WhatsApp no período.</td></tr>';
+            } else {
+                const trs = days.map(([day, d]) => {
+                    const tr = document.createElement('tr');
+                    tr.append(td(d.label), td(fmtInt(d.sent), 'num'), td(fmtInt(d.delivered), 'num'), td(fmtInt(d.seen), 'num'), td(fmtInt(d.uniqueClicks), 'num'), td(fmtInt(d.failed), 'num'));
+                    return tr;
+                });
+                if (days.length > 1) {
+                    const tr = document.createElement('tr');
+                    tr.className = 'table-total';
+                    tr.append(td('Total'), td(fmtInt(total.sent), 'num'), td(fmtInt(total.delivered), 'num'), td(fmtInt(total.seen), 'num'), td(fmtInt(total.uniqueClicks), 'num'), td(fmtInt(total.failed), 'num'));
+                    tr.querySelectorAll('td').forEach(c => { c.style.fontWeight = '800'; });
+                    trs.push(tr);
+                }
+                dailyBody.replaceChildren(...trs);
+            }
+
+            // Falhas por erro (agrupa por grupo + código)
+            const errorsBody = document.getElementById('reportErrors');
+            const byError = new Map();
+            errors.forEach(e => {
+                const key = `${e.group}|${e.code}`;
+                const item = byError.get(key) || { group: e.group, code: e.code, failed: 0 };
+                item.failed += e.failed;
+                byError.set(key, item);
+            });
+            const errorList = Array.from(byError.values()).sort((a, b) => b.failed - a.failed);
+            const errorTotal = errorList.reduce((s, e) => s + e.failed, 0);
+            if (errorList.length === 0) {
+                errorsBody.innerHTML = '<tr><td colspan="4" class="report-empty">Nenhuma falha no período.</td></tr>';
+            } else {
+                errorsBody.replaceChildren(...errorList.map(e => {
+                    const tr = document.createElement('tr');
+                    tr.append(td(e.group), td(e.code), td(fmtInt(e.failed), 'num'), td(fmtPct(e.failed, errorTotal), 'num'));
+                    return tr;
+                }));
+            }
+
+            document.getElementById('reportRaw').textContent = JSON.stringify({
+                resumo: { colunas: reportData.columns.summary, linhas: reportData.job.parts.summary?.totalRows },
+                falhas: { colunas: reportData.columns.errors, linhas: reportData.job.parts.errors?.totalRows }
+            }, null, 2);
+        }
+
+        function fillSenderFilter() {
+            const senders = Array.from(new Set(reportData.summary.map(r => r.sender))).filter(s => s && s !== '—').sort();
+            reportSender.replaceChildren();
+            const all = document.createElement('option');
+            all.value = '';
+            all.textContent = `Todos os senders (${senders.length})`;
+            reportSender.appendChild(all);
+            senders.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                reportSender.appendChild(opt);
+            });
+        }
+        reportSender.addEventListener('change', renderReport);
+
+        async function runReport() {
+            const from = reportFrom.value;
+            const to = reportTo.value;
+            if (!from || !to) { setReportStatus('Informe o período (De e Até).', 'error'); return; }
+            if (from > to) { setReportStatus('A data "De" precisa ser anterior ou igual a "Até".', 'error'); return; }
+
+            const runId = ++reportRunId;
+            btnRunReport.disabled = true;
+            setReportStatus('Pedindo o relatório para a Infobip...', 'loading');
+            try {
+                const res = await fetch('/api/reports/whatsapp', { method: 'POST', headers: reportHeaders(), body: JSON.stringify({ from, to }) });
+                let job = await res.json();
+                if (!res.ok) throw new Error(job.error || `HTTP ${res.status}`);
+
+                const startedAt = Date.now();
+                while (job.status === 'PENDING') {
+                    if (runId !== reportRunId) return; // outro relatorio foi pedido
+                    if (Date.now() - startedAt > REPORT_TIMEOUT_MS) {
+                        throw new Error('A Infobip não devolveu o relatório em 3 minutos. Confira se o servidor está acessível pela internet (endereço público) e tente de novo.');
+                    }
+                    const secs = Math.round((Date.now() - startedAt) / 1000);
+                    setReportStatus(`A Infobip está processando o relatório... (${secs}s)`, 'loading');
+                    await new Promise(r => setTimeout(r, REPORT_POLL_MS));
+                    const poll = await fetch(`/api/reports/jobs/${encodeURIComponent(job.jobId)}`, { headers: reportHeaders() });
+                    const data = await poll.json();
+                    if (!poll.ok) throw new Error(data.error || `HTTP ${poll.status}`);
+                    job = data;
+                }
+                if (runId !== reportRunId) return;
+                if (job.status === 'FAILED') {
+                    const msg = Object.values(job.parts).map(p => p.failureMessage).filter(Boolean).join(' | ');
+                    throw new Error(`A Infobip não conseguiu gerar o relatório: ${msg || 'erro desconhecido'}`);
+                }
+
+                reportData = normalizeReport(job);
+                fillSenderFilter();
+                document.getElementById('reportPeriodLabel').textContent = `${brDate(job.period.from)} a ${brDate(job.period.to)} · ${job.account}`;
+                reportResult.hidden = false;
+                renderReport();
+                setReportStatus(`Relatório gerado (${reportData.summary.length} linhas).`, 'info');
+            } catch (e) {
+                if (runId !== reportRunId) return;
+                setReportStatus(e.message, 'error');
+                log(`Relatório: ${e.message}`, 'error');
+            } finally {
+                if (runId === reportRunId) btnRunReport.disabled = false;
+            }
+        }
+        btnRunReport.addEventListener('click', runReport);
+
+        // Trocar de conta invalida o relatório exibido (era de outra conta)
+        accountSelect.addEventListener('change', () => {
+            reportRunId++;
+            reportData = null;
+            reportResult.hidden = true;
+            btnRunReport.disabled = false;
+            setReportStatus('');
         });
 </script>
 </body>
