@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const dotenv = require('dotenv');
 
 const ENV_PATH = path.join(__dirname, '.env');
@@ -31,7 +32,8 @@ const app = express();
 // Necessário quando está atrás de proxy/túnel (ex: ngrok) para `req.protocol` refletir `x-forwarded-proto`
 app.set('trust proxy', true);
 app.use(cors());
-app.use(express.json());
+// Limite maior: o resultado da Metrics API (callback da Infobip) pode ter muitas linhas.
+app.use(express.json({ limit: '10mb' }));
 
 app.use(express.static(path.join(__dirname, 'public'))); // Serve a interface estática
 app.use('/assets', express.static(path.join(__dirname, 'assets')));
@@ -93,24 +95,96 @@ function broadcastLog(payload) {
 
 // Configurações das APIs
 // Garante que a chave não tenha 'App ' duplicado se o usuário colocou no .env
-const RAW_KEY = process.env.INFOBIP_API_KEY || '';
-const INFOBIP_API_KEY = RAW_KEY.startsWith('App ') ? RAW_KEY.split(' ')[1] : RAW_KEY;
-// Garante que a URL base tenha https://
-let rawBaseUrl = process.env.INFOBIP_BASE_URL || '';
-if (rawBaseUrl && !rawBaseUrl.startsWith('http')) rawBaseUrl = 'https://' + rawBaseUrl;
-const INFOBIP_BASE_URL = rawBaseUrl.replace(/\/$/, ''); // remove barra final se houver
+function normalizeApiKey(raw) {
+    const key = String(raw || '').trim();
+    return /^App\s+/i.test(key) ? key.replace(/^App\s+/i, '') : key;
+}
+// Garante que a URL base tenha https:// e nao tenha barra final
+function normalizeBaseUrl(raw) {
+    let url = String(raw || '').trim();
+    if (!url) return '';
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    return url.replace(/\/+$/, '');
+}
+
+const INFOBIP_API_KEY = normalizeApiKey(process.env.INFOBIP_API_KEY);
+const INFOBIP_BASE_URL = normalizeBaseUrl(process.env.INFOBIP_BASE_URL);
 const SENDER_LOOKUP_TIMEOUT_MS = Math.min(
     Math.max(parseInt(process.env.SENDER_LOOKUP_TIMEOUT_MS || '30000', 10) || 30000, 2000),
     120000
 );
-const infobipClient = axios.create({
-    baseURL: INFOBIP_BASE_URL || undefined,
-    timeout: 30000,
-    headers: {
-        'Authorization': `App ${INFOBIP_API_KEY}`,
-        'Accept': 'application/json'
+
+function createInfobipClient(baseUrl, apiKey) {
+    return axios.create({
+        baseURL: baseUrl || undefined,
+        timeout: 30000,
+        headers: {
+            'Authorization': `App ${apiKey}`,
+            'Accept': 'application/json'
+        }
+    });
+}
+
+// --- Multi-conta ---
+// A tela pode mandar a conta Infobip nos headers x-infobip-base-url / x-infobip-api-key.
+// Sem esses headers, vale a conta padrao do .env (comportamento antigo).
+// So aceitamos hosts da Infobip (ex: xxxx.api.infobip.com, xxxx.api-us.infobip.com) para o
+// servidor nao virar proxy para qualquer endereco (SSRF).
+const INFOBIP_HOST_RE = /^[a-z0-9-]+\.api(-[a-z0-9]+)?\.infobip\.com$/i;
+
+class InfobipAccountError extends Error {}
+
+function resolveInfobipAccount(req) {
+    const headerBaseUrl = req.get('x-infobip-base-url');
+    const headerApiKey = req.get('x-infobip-api-key');
+
+    if (headerBaseUrl || headerApiKey) {
+        if (!headerBaseUrl || !headerApiKey) {
+            throw new InfobipAccountError('Informe a Base URL e a API Key da conta Infobip.');
+        }
+        const baseUrl = normalizeBaseUrl(headerBaseUrl);
+        let parsed;
+        try { parsed = new URL(baseUrl); } catch (e) {
+            throw new InfobipAccountError('Base URL da Infobip invalida.');
+        }
+        if (parsed.protocol !== 'https:' || !INFOBIP_HOST_RE.test(parsed.hostname) || parsed.pathname !== '/') {
+            throw new InfobipAccountError('Base URL precisa ser do tipo https://xxxx.api.infobip.com (copie do portal da Infobip).');
+        }
+        const apiKey = normalizeApiKey(headerApiKey);
+        const host = parsed.hostname.toLowerCase();
+        return {
+            baseUrl: `https://${host}`,
+            apiKey,
+            host,
+            isDefault: false,
+            client: createInfobipClient(`https://${host}`, apiKey)
+        };
     }
-});
+
+    if (!INFOBIP_API_KEY || !INFOBIP_BASE_URL) {
+        throw new InfobipAccountError('Nenhuma conta Infobip informada na tela e o .env nao tem INFOBIP_API_KEY / INFOBIP_BASE_URL.');
+    }
+    return {
+        baseUrl: INFOBIP_BASE_URL,
+        apiKey: INFOBIP_API_KEY,
+        host: (() => { try { return new URL(INFOBIP_BASE_URL).hostname.toLowerCase(); } catch { return 'default'; } })(),
+        isDefault: true,
+        client: defaultInfobipClient
+    };
+}
+
+const defaultInfobipClient = createInfobipClient(INFOBIP_BASE_URL, INFOBIP_API_KEY);
+
+// Middleware: resolve a conta e guarda em req.infobip (400 se a conta informada for invalida)
+function withInfobipAccount(req, res, next) {
+    try {
+        req.infobip = resolveInfobipAccount(req);
+        return next();
+    } catch (e) {
+        if (e instanceof InfobipAccountError) return res.status(400).json({ error: e.message });
+        return next(e);
+    }
+}
 
 const SENDERS_FILE = path.join(__dirname, 'senders.json');
 
@@ -183,20 +257,30 @@ function saveSender(senderData) {
 // --- Cache em disco da lista de senders vinda da Infobip ---
 // Como a rede/proxy daqui as vezes derruba a paginacao e a lista volta incompleta,
 // guardamos a uniao acumulada. Assim a lista NUNCA regride: cada busca so acrescenta.
+// Cada conta Infobip tem o seu cache (senao os senders de contas diferentes se misturam).
+// A conta padrao do .env continua no arquivo antigo senders-cache.json.
 const SENDERS_CACHE_FILE = path.join(__dirname, 'senders-cache.json');
+const SENDERS_CACHE_DIR = path.join(__dirname, 'senders-cache');
 
-function readSenderCache() {
+function senderCacheFileFor(account) {
+    if (!account || account.isDefault) return SENDERS_CACHE_FILE;
+    const safeHost = String(account.host || 'conta').replace(/[^a-z0-9.-]/gi, '_');
+    return path.join(SENDERS_CACHE_DIR, `${safeHost}.json`);
+}
+
+function readSenderCache(account) {
     try {
-        if (!fs.existsSync(SENDERS_CACHE_FILE)) return [];
-        const data = JSON.parse(fs.readFileSync(SENDERS_CACHE_FILE, 'utf8'));
+        const file = senderCacheFileFor(account);
+        if (!fs.existsSync(file)) return [];
+        const data = JSON.parse(fs.readFileSync(file, 'utf8'));
         return Array.isArray(data) ? data : [];
     } catch (e) { return []; }
 }
 
-function mergeAndPersistSenders(freshList) {
+function mergeAndPersistSenders(account, freshList) {
     const byPhone = new Map();
     const keyOf = v => String(v || '').replace(/\D+/g, '');
-    for (const s of readSenderCache()) {
+    for (const s of readSenderCache(account)) {
         const p = keyOf(s.phoneNumber);
         if (p) byPhone.set(p, s);
     }
@@ -206,13 +290,29 @@ function mergeAndPersistSenders(freshList) {
         byPhone.set(p, { ...(byPhone.get(p) || {}), ...s }); // dado fresco sobrescreve
     }
     const merged = Array.from(byPhone.values());
-    try { fs.writeFileSync(SENDERS_CACHE_FILE, JSON.stringify(merged, null, 2)); } catch (e) {}
+    try {
+        const file = senderCacheFileFor(account);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(merged, null, 2));
+    } catch (e) {}
     return merged;
 }
 
 // Rota de teste
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'API está funcionando' });
+});
+
+// Qual e a conta padrao do .env (so nome e host; a chave nunca sai do servidor)
+app.get('/api/infobip/default-account', (req, res) => {
+    const configured = Boolean(INFOBIP_API_KEY && INFOBIP_BASE_URL);
+    let host = '';
+    try { host = configured ? new URL(INFOBIP_BASE_URL).hostname : ''; } catch (e) {}
+    res.json({
+        configured,
+        name: String(process.env.INFOBIP_ACCOUNT_NAME || '').trim() || null,
+        host
+    });
 });
 
 // Stream de logs (Server-Sent Events)
@@ -261,12 +361,19 @@ app.post('/api/senders/local', (req, res) => {
 app.get('/api/senders', async (req, res) => {
     let allSenders = [];
 
-    console.log('[DEBUG] Tentando buscar senders na API...');
-    
-    if (!INFOBIP_API_KEY || !INFOBIP_BASE_URL) {
-        console.error('[ERRO] INFOBIP_API_KEY e INFOBIP_BASE_URL devem estar definidas no .env');
-        return res.json(readSenderCache());
+    let account;
+    try {
+        account = resolveInfobipAccount(req);
+    } catch (e) {
+        if (!(e instanceof InfobipAccountError)) throw e;
+        // Sem conta valida: avisa a tela, mas devolve o cache da conta padrao (comportamento antigo).
+        console.error(`[ERRO] ${e.message}`);
+        const hasHeaders = req.get('x-infobip-base-url') || req.get('x-infobip-api-key');
+        return hasHeaders ? res.status(400).json({ error: e.message }) : res.json(readSenderCache(null));
     }
+    const { baseUrl: INFOBIP_BASE_URL, apiKey: INFOBIP_API_KEY, client: infobipClient } = account;
+
+    console.log(`[DEBUG] Tentando buscar senders na API (conta: ${account.host})...`);
 
     function normalizeMsisdn(value) {
         const digits = String(value || '').replace(/\D+/g, '');
@@ -522,17 +629,17 @@ app.get('/api/senders', async (req, res) => {
     }
     
     // Mescla com o cache em disco (uniao acumulada) para nunca regredir em buscas parciais.
-    const merged = mergeAndPersistSenders(allSenders);
+    const merged = mergeAndPersistSenders(account, allSenders);
     console.log(`[DEBUG] Senders nesta busca: ${allSenders.length} | total acumulado (cache): ${merged.length}`);
     res.json(merged);
 });
 
 
 // Endpoint para buscar todos os números WhatsApp disponíveis na conta Infobip
-app.get('/api/available-senders', async (req, res) => {
+app.get('/api/available-senders', withInfobipAccount, async (req, res) => {
     try {
         // Busca todos os números comprados/registrados na conta
-        const response = await infobipClient.get('/numbers/1/numbers');
+        const response = await req.infobip.client.get('/numbers/1/numbers');
 
         // Filtra para manter apenas os que têm 'WHATSAPP' nas capabilities
         const numbers = response.data.numbers || [];
@@ -553,7 +660,7 @@ app.get('/api/available-senders', async (req, res) => {
 });
 
 // Passo 1: Registrar Sender (Envia SMS/Voz com PIN)
-app.post('/api/senders/register', async (req, res) => {
+app.post('/api/senders/register', withInfobipAccount, async (req, res) => {
     try {
         const { wabaId, phoneNumber, displayName, type = 'EXTERNAL_SMS' } = req.body;
 
@@ -562,7 +669,7 @@ app.post('/api/senders/register', async (req, res) => {
         }
 
         // Endpoint Infobip: Trigger Registration
-        const response = await infobipClient.post(
+        const response = await req.infobip.client.post(
             `/whatsapp/1/embedded-signup/registrations/business-account/${wabaId}/senders`,
             {
                 countryCode: phoneNumber.substring(0, 2), // Assume codigo do pais no inicio
@@ -590,7 +697,7 @@ app.post('/api/senders/register', async (req, res) => {
 });
 
 // Passo 2: Validar o Sender com o PIN
-app.post('/api/senders/verify', async (req, res) => {
+app.post('/api/senders/verify', withInfobipAccount, async (req, res) => {
     try {
         const { phoneNumber, code } = req.body;
 
@@ -599,7 +706,7 @@ app.post('/api/senders/verify', async (req, res) => {
         }
 
         // Endpoint Infobip: Verify Code
-        const response = await infobipClient.post(
+        const response = await req.infobip.client.post(
             `/whatsapp/1/embedded-signup/registrations/senders/${phoneNumber}/verification`,
             { code: code }
         );
@@ -629,8 +736,237 @@ const internalAuth = (req, res, next) => {
 
 app.use('/api/templates', internalAuth);
 
+// URL publica deste servidor (para a Infobip/Meta conseguirem acessar: imagens e callbacks).
+// Atras de um host publico (ngrok, Proxmox) usa o host da requisicao; em localhost usa PUBLIC_BASE_URL.
+function getPublicBaseUrl(req) {
+    const inferredBaseUrl = `${req.protocol}://${req.get('host')}`;
+    const configuredBaseUrl = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+    const isLocalHost = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(req.get('host') || '');
+    return (!configuredBaseUrl || !isLocalHost) ? inferredBaseUrl : configuredBaseUrl;
+}
+
+function isPrivateHostname(hostname) {
+    return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)/i.test(hostname || '');
+}
+
+// --- Relatorios de disparos (Metrics API da Infobip) ---
+// A Metrics API e assincrona: fazemos o pedido (POST), a Infobip processa e entrega o
+// resultado no callbackUrl. A tela consulta /api/reports/jobs/:id ate o resultado chegar.
+const REPORT_JOB_TTL_MS = 60 * 60 * 1000;
+const REPORT_MAX_DAYS = 93;      // limite da Infobip para agregacao por dia
+const REPORT_MAX_HOUR_DAYS = 14; // limite da Infobip para agregacao por hora
+const REPORT_TZ_OFFSET = '-03:00'; // datas/horas da tela sao no horario de Brasilia
+// Ate 14 dias pedimos por HORA (a tela mostra por hora ou por dia no horario de Brasilia);
+// acima disso a Infobip so aceita por DIA (dias em UTC).
+function buildReportQueries(granularity) {
+    return {
+        summary: {
+            metrics: [
+                'TOTAL_SENT_TRAFFIC_COUNT',
+                'DELIVERED_TRAFFIC_COUNT',
+                'SEEN_OPENED_TRAFFIC_COUNT',
+                'FAILED_TRAFFIC_COUNT',
+                'UNIQUE_CLICKS_COUNT',
+                'TOTAL_CLICKS_COUNT'
+            ],
+            aggregateBy: [granularity, 'SENDER', 'DIRECTION']
+        },
+        errors: {
+            metrics: ['FAILED_TRAFFIC_COUNT'],
+            aggregateBy: ['SENDER', 'DIRECTION', 'ERROR_GROUP', 'ERROR_CODE']
+        }
+    };
+}
+const REPORT_PART_NAMES = Object.keys(buildReportQueries('DAY'));
+const reportJobs = new Map();
+const reportRequestIndex = new Map(); // requestId da Infobip -> { jobId, part }
+
+setInterval(() => {
+    const now = Date.now();
+    for (const [jobId, job] of reportJobs) {
+        if (now - job.createdAt > REPORT_JOB_TTL_MS) {
+            for (const part of Object.values(job.parts)) reportRequestIndex.delete(part.requestId);
+            reportJobs.delete(jobId);
+        }
+    }
+}, 5 * 60 * 1000).unref();
+
+// Aceita "AAAA-MM-DD" ou "AAAA-MM-DDTHH:mm" (horario de Brasilia).
+// "De" sem hora = 00:00; "Ate" sem hora = fim do dia; "Ate" com hora inclui aquele minuto inteiro.
+function parseReportBoundary(value, isEnd) {
+    const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/.exec(String(value || ''));
+    if (!m) return null;
+    const base = new Date(`${m[1]}T${m[2] || '00:00'}:00${REPORT_TZ_OFFSET}`);
+    if (Number.isNaN(base.getTime())) return null;
+    if (!isEnd) return base;
+    return new Date(base.getTime() + (m[2] ? 60 * 1000 : 24 * 60 * 60 * 1000));
+}
+
+function toInfobipIso(date) {
+    return date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+function applyReportResult(job, partName, payload) {
+    const part = job.parts[partName];
+    if (!part) return;
+    const status = String(payload?.status || '').toUpperCase();
+    if (status && status !== 'SUCCESS') {
+        part.status = 'FAILED';
+        part.failureMessage = payload?.failureMessage || `Infobip retornou status ${status}`;
+        return;
+    }
+    part.status = 'DONE';
+    part.columns = Array.isArray(payload?.response?.columns) ? payload.response.columns : [];
+    part.rows = Array.isArray(payload?.response?.rows) ? payload.response.rows : [];
+    part.totalRows = payload?.response?.totalRows ?? part.rows.length;
+}
+
+function reportJobView(job) {
+    const parts = Object.values(job.parts);
+    const expected = REPORT_PART_NAMES.length;
+    const status = parts.some(p => p.status === 'FAILED') ? 'FAILED'
+        : (parts.length === expected && parts.every(p => p.status === 'DONE')) ? 'DONE' : 'PENDING';
+    return {
+        jobId: job.id,
+        status,
+        account: job.host,
+        granularity: job.granularity,
+        period: { from: job.from, to: job.to, since: job.since, until: job.until },
+        parts: Object.fromEntries(Object.entries(job.parts).map(([name, p]) => [name, {
+            status: p.status,
+            failureMessage: p.failureMessage || null,
+            columns: p.columns || null,
+            rows: p.rows || null,
+            totalRows: p.totalRows ?? null
+        }]))
+    };
+}
+
+app.post('/api/reports/whatsapp', internalAuth, withInfobipAccount, async (req, res) => {
+    const from = String(req.body?.from || '');
+    const to = String(req.body?.to || '');
+    const since = parseReportBoundary(from, false);
+    const requestedUntil = parseReportBoundary(to, true);
+    if (!since || !requestedUntil) return res.status(400).json({ error: 'Informe o periodo (De / Ate).' });
+
+    const until = new Date(Math.min(requestedUntil.getTime(), Date.now()));
+    if (!(since < until)) return res.status(400).json({ error: 'O inicio precisa ser anterior ao fim (e nao pode ser no futuro).' });
+    const days = (until - since) / 86400000;
+    if (days > REPORT_MAX_DAYS) {
+        return res.status(400).json({ error: `Periodo maximo de ${REPORT_MAX_DAYS} dias.` });
+    }
+    const granularity = days <= REPORT_MAX_HOUR_DAYS ? 'HOUR' : 'DAY';
+
+    // O callback precisa de um endereco publico https. Se a tela foi aberta por um endereco
+    // interno (localhost, IP da rede), cai para o PUBLIC_BASE_URL do .env.
+    const isPublicHttps = (base) => {
+        try {
+            const u = new URL(base);
+            return u.protocol === 'https:' && !isPrivateHostname(u.hostname);
+        } catch (e) { return false; }
+    };
+    const configuredPublicBase = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/\/+$/, '');
+    const inferredBase = getPublicBaseUrl(req);
+    const publicBase = isPublicHttps(inferredBase) ? inferredBase : configuredPublicBase;
+    if (!isPublicHttps(publicBase)) {
+        return res.status(400).json({
+            error: 'A Infobip entrega o relatorio num endereco publico deste servidor, e o endereco atual nao e publico. ' +
+                'Acesse pelo endereco de producao/ngrok (https) ou defina PUBLIC_BASE_URL no .env.'
+        });
+    }
+
+    const job = {
+        id: crypto.randomUUID(),
+        token: crypto.randomBytes(24).toString('hex'),
+        createdAt: Date.now(),
+        host: req.infobip.host,
+        client: req.infobip.client,
+        from, to,
+        since: toInfobipIso(since),
+        until: toInfobipIso(until),
+        granularity,
+        parts: {},
+        orphans: new Map()
+    };
+    const callbackUrl = `${publicBase}/api/reports/callback/${job.id}/${job.token}`;
+    const filterBy = { channelCodes: ['WHATSAPP'], sentSince: toInfobipIso(since), sentUntil: toInfobipIso(until) };
+
+    reportJobs.set(job.id, job); // registra antes: o callback pode chegar muito rapido
+    try {
+        for (const [partName, query] of Object.entries(buildReportQueries(granularity))) {
+            const response = await req.infobip.client.post('/metrics/1/query-aggregate-data', {
+                callbackUrl,
+                request: { metrics: query.metrics, aggregateBy: query.aggregateBy, filterBy }
+            }, { headers: { 'Content-Type': 'application/json' } });
+
+            const requestId = response.data?.requestId || response.data?.id;
+            if (!requestId) throw new Error(`Resposta inesperada da Metrics API: ${JSON.stringify(response.data)}`);
+            job.parts[partName] = { requestId, status: 'PENDING', lastStatusCheck: 0 };
+            reportRequestIndex.set(requestId, { jobId: job.id, part: partName });
+            // Callback chegou antes de guardarmos o requestId? Aplica agora.
+            if (job.orphans.has(requestId)) applyReportResult(job, partName, job.orphans.get(requestId));
+        }
+    } catch (error) {
+        const status = error.response?.status;
+        const detail = error.response?.data ? JSON.stringify(error.response.data) : error.message;
+        console.error('[RELATORIO] Falha ao pedir metricas:', status, detail);
+        reportJobs.delete(job.id);
+        for (const part of Object.values(job.parts)) reportRequestIndex.delete(part.requestId);
+        const msg = status === 401 || status === 403
+            ? 'A API Key desta conta nao tem permissao para relatorios. Crie uma chave com o escopo "metrics:manage" no portal da Infobip.'
+            : `Erro ao pedir o relatorio para a Infobip: ${detail}`;
+        return res.status(status && status < 500 ? 400 : 502).json({ error: msg });
+    }
+
+    broadcastLog({ type: 'info', message: `Relatorio solicitado a Infobip (conta: ${job.host}, ${from} a ${to}). Aguardando processamento...` });
+    res.status(202).json(reportJobView(job));
+});
+
+// Callback da Infobip com o resultado. Sem internalAuth: a protecao e o token secreto do job na URL.
+app.post('/api/reports/callback/:jobId/:token', (req, res) => {
+    const job = reportJobs.get(req.params.jobId);
+    const expected = job ? Buffer.from(job.token) : null;
+    const given = Buffer.from(String(req.params.token || ''));
+    if (!job || expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) {
+        return res.status(404).json({ error: 'Job nao encontrado' });
+    }
+    const requestId = req.body?.requestId;
+    const ref = reportRequestIndex.get(requestId);
+    if (ref && ref.jobId === job.id) {
+        applyReportResult(job, ref.part, req.body);
+    } else if (requestId) {
+        job.orphans.set(requestId, req.body);
+    }
+    console.log(`[RELATORIO] Callback recebido (job ${job.id}, request ${requestId}, status ${req.body?.status}, linhas ${req.body?.response?.rows?.length ?? 0})`);
+    const view = reportJobView(job);
+    if (view.status === 'DONE') broadcastLog({ type: 'success', message: `Relatorio pronto (conta: ${job.host}).` });
+    res.json({ received: true });
+});
+
+app.get('/api/reports/jobs/:jobId', internalAuth, async (req, res) => {
+    const job = reportJobs.get(req.params.jobId);
+    if (!job) return res.status(404).json({ error: 'Relatorio nao encontrado ou expirado. Gere novamente.' });
+
+    // Se demorar, pergunta a Infobip o status (so para detectar falha; os dados chegam pelo callback).
+    const now = Date.now();
+    for (const part of Object.values(job.parts)) {
+        if (part.status !== 'PENDING' || now - job.createdAt < 8000 || now - part.lastStatusCheck < 5000) continue;
+        part.lastStatusCheck = now;
+        try {
+            const { data } = await job.client.get(`/metrics/1/requests/${encodeURIComponent(part.requestId)}`);
+            if (String(data?.status || '').toUpperCase() === 'FAILED') {
+                part.status = 'FAILED';
+                part.failureMessage = data?.failureMessage || 'A Infobip nao conseguiu processar o relatorio.';
+            }
+        } catch (e) {
+            console.error('[RELATORIO] Falha ao consultar status:', e.response?.status, e.message);
+        }
+    }
+    res.json(reportJobView(job));
+});
+
 // Rota para criar template em lote (Infobip)
-app.post('/api/templates/infobip', upload.single('headerImage'), async (req, res) => {
+app.post('/api/templates/infobip', withInfobipAccount, upload.single('headerImage'), async (req, res) => {
   try {
     const sender = req.body.sender;
     const copies = req.body.copies;
@@ -732,10 +1068,10 @@ app.post('/api/templates/infobip', upload.single('headerImage'), async (req, res
         10
     );
     
-    console.log(`Iniciando cria??o de ${templatesToProcess.length} templates para o sender ${sender}...`);
+    console.log(`Iniciando criacao de ${templatesToProcess.length} templates para o sender ${sender} (conta: ${req.infobip.host})...`);
     broadcastLog({
         type: 'info',
-        message: `Iniciando criacao de ${templatesToProcess.length} templates para o sender ${sender}...`
+        message: `Iniciando criacao de ${templatesToProcess.length} templates para o sender ${sender} (conta: ${req.infobip.host})...`
     });
 
     const results = await processWithConcurrency(templatesToProcess, concurrency, async (template) => {
@@ -745,7 +1081,7 @@ app.post('/api/templates/infobip', upload.single('headerImage'), async (req, res
              template.name = template.name.toLowerCase().replace(/\s+/g, '_');
         }
 
-        const response = await infobipClient.post(
+        const response = await req.infobip.client.post(
             `/whatsapp/2/senders/${sender}/templates`,
             template,
             {

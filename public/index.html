@@ -5,103 +5,391 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Template em Lote x INFOBIP</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-                /* Placeholder branco no modo dark */
-                body.dark ::placeholder {
-                    color: #e9ecef !important;
-                    opacity: 1 !important;
-                }
-                body.dark input, body.dark textarea, body.dark select {
-                    color-scheme: dark;
-                }
-        body { padding-top: 32px; background: linear-gradient(135deg, #f8fafc 0%, #e9ecef 100%); min-height: 100vh; transition: background 0.3s, color 0.3s; }
-        .container { max-width: 950px; box-shadow: 0 4px 32px rgba(0,0,0,0.07); background: #fff; border-radius: 18px; padding: 32px 28px 24px 28px; transition: background 0.3s, color 0.3s; }
-        .template-card { background: #f9fbfd; border: 1px solid #e3e7ed; border-radius: 10px; padding: 18px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); transition: background 0.3s, color 0.3s; }
-        .log-area { background: #181c20; color: #51cf66; padding: 18px; border-radius: 7px; height: 300px; overflow-y: auto; font-family: 'Fira Mono', monospace; font-size: 15px; }
-        .form-label { font-weight: 500; }
-        .btn:focus, .form-control:focus, .form-select:focus { box-shadow: 0 0 0 2px #0d6efd33 !important; }
-        .card { border-radius: 12px; }
-        .card-header { border-radius: 12px 12px 0 0; }
-        .badge.bg-primary { font-size: 1rem; }
-        /* Dark mode */
-        body.dark {
-            background: linear-gradient(135deg, #181c20 0%, #23272f 100%);
-            color: #e9ecef;
+        /* ==== Tokens — MD Consultoria Design System ==== */
+        :root, [data-bs-theme="light"] {
+            --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+            --bg: #F5F7FB;              /* md-paper */
+            --surface: #FFFFFF;
+            --surface-muted: #EFF4FE;   /* md-blue-50 */
+            --surface-inverse: #042564; /* md-blue-900 */
+            --text: #0E1525;            /* md-gray-900 */
+            --heading: #042564;         /* marinho */
+            --text-secondary: #66748D;  /* md-gray-500 */
+            --border: #E4E9F2;          /* md-gray-100 */
+            --border-strong: #CDD6E5;   /* md-gray-200 */
+            --brand: #00208A;           /* royal */
+            --brand-hover: #03237A;
+            --brand-bright: #0558D1;    /* vivo */
+            --brand-tint: #DCE6FB;      /* md-blue-100 */
+            --accent: #FFC400;          /* dourado */
+            --positive: #1CA64C;
+            --danger: #D62839;
+            --focus: rgba(46, 107, 240, 0.45);
+
+            --radius-sm: 10px;
+            --radius-md: 14px;
+            --radius-pill: 999px;
+            --shadow-sm: 0 2px 8px rgba(4, 37, 100, 0.08);
+            --shadow-brand: 0 14px 34px rgba(0, 32, 138, 0.28);
+            --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+            --bs-body-font-family: var(--font-sans);
+            --bs-body-bg: var(--bg);
+            --bs-body-color: var(--text);
+            --bs-secondary-color: var(--text-secondary);
+            --bs-border-color: var(--border-strong);
+            --bs-tertiary-bg: var(--surface-muted);
+            --bs-link-color: var(--brand-bright);
+            --bs-link-color-rgb: 5, 88, 209;
+            --bs-primary-rgb: 0, 32, 138;
         }
-        body.dark .container {
-            background: #23272f;
-            color: #e9ecef;
-            box-shadow: 0 4px 32px rgba(0,0,0,0.25);
+        [data-bs-theme="dark"] {
+            --bg: #0B1226;
+            --surface: #111B36;
+            --surface-muted: #16224A;
+            --surface-inverse: #021A48;
+            --text: #E8EDF7;
+            --heading: #FFFFFF;
+            --text-secondary: #A9B6CF;
+            --border: #22305A;
+            --border-strong: #2E3D6B;
+            --brand: #2E6BF0;
+            --brand-hover: #4A7FF3;
+            --brand-bright: #9FBAF6;
+            --brand-tint: #1E3170;
+            --focus: rgba(159, 186, 246, 0.45);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+            --shadow-brand: 0 14px 34px rgba(0, 0, 0, 0.35);
+
+            --bs-body-bg: var(--bg);
+            --bs-body-color: var(--text);
+            --bs-secondary-color: var(--text-secondary);
+            --bs-border-color: var(--border-strong);
+            --bs-tertiary-bg: var(--surface-muted);
+            --bs-link-color: var(--brand-bright);
+            --bs-link-color-rgb: 159, 186, 246;
+            --bs-primary-rgb: 46, 107, 240;
         }
-        body.dark .template-card {
-            background: #23272f;
-            border: 1px solid #343a40;
-            color: #e9ecef;
+
+        /* ==== Base ==== */
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--text);
+            padding: 32px 0 48px;
+            min-height: 100vh;
+            transition: background .2s var(--ease), color .2s var(--ease);
         }
-        body.dark .card, body.dark .card-header {
-            background: #23272f !important;
-            color: #e9ecef !important;
+        .app { max-width: 1180px; }
+        .form-text, .text-muted { color: var(--text-secondary) !important; }
+        ::placeholder { color: var(--text-secondary) !important; opacity: .8 !important; }
+
+        /* Cabeçalho da página */
+        .app-header { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; padding-right: 64px; }
+        .app-header img { width: 44px; height: 44px; object-fit: contain; border-radius: var(--radius-sm); background: #fff; }
+        .eyebrow {
+            font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+            color: var(--text-secondary);
         }
-        body.dark .form-control, body.dark .form-select {
-            background: #181c20;
-            color: #e9ecef;
-            border-color: #343a40;
+        .app-title {
+            margin: 2px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1;
+            text-transform: uppercase; color: var(--heading);
         }
-        body.dark .form-control:focus, body.dark .form-select:focus {
-            background: #23272f;
-            color: #e9ecef;
+        .app-title em { font-style: normal; color: var(--brand-bright); }
+        .accent-bar { width: 56px; height: 5px; border-radius: var(--radius-pill); background: var(--accent); margin-top: 10px; }
+
+        /* Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            color: var(--text);
         }
-        body.dark .btn, body.dark .btn:focus {
-            background: #23272f;
-            color: #e9ecef;
-            border-color: #343a40;
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 20px;
+            font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+            color: var(--heading);
+            display: flex; align-items: center; gap: 8px;
         }
-        body.dark .bg-light {
-            background: #23272f !important;
-            color: #e9ecef !important;
+        .card-header:first-child { border-radius: var(--radius-md) var(--radius-md) 0 0; }
+        .card-header .bi { color: var(--brand-bright); font-size: 15px; }
+        .card-body { padding: 20px; }
+        .card-footer { background: transparent; border-top: 1px solid var(--border); padding: 14px 20px; }
+        .card-inverse .card-header { background: var(--surface-inverse); color: #fff; border-bottom: 0; }
+        .card-inverse .card-header .bi { color: var(--accent); }
+
+        /* Formulário */
+        .form-label { font-weight: 600; font-size: 14px; color: var(--heading); margin-bottom: 6px; }
+        .form-control, .form-select {
+            background-color: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
         }
-        body.dark .bg-white {
-            background: #23272f !important;
-            color: #e9ecef !important;
+        .form-control:focus, .form-select:focus {
+            background-color: var(--surface);
+            color: var(--text);
+            border-color: var(--brand-bright);
+            box-shadow: 0 0 0 3px var(--focus);
         }
-        body.dark .bg-warning {
-            background: #b08900 !important;
-            color: #23272f !important;
+        .form-control.is-invalid { border-color: var(--danger); }
+        textarea.form-control { line-height: 1.5; }
+
+        /* Botões */
+        .btn { border-radius: var(--radius-pill); font-weight: 700; letter-spacing: .02em; transition: filter .12s var(--ease), transform .12s var(--ease); }
+        .btn:active { transform: scale(0.97); }
+        .btn:focus-visible { box-shadow: 0 0 0 3px var(--focus) !important; }
+        .btn-primary {
+            --bs-btn-bg: var(--brand); --bs-btn-border-color: var(--brand);
+            --bs-btn-hover-bg: var(--brand-hover); --bs-btn-hover-border-color: var(--brand-hover);
+            --bs-btn-active-bg: var(--brand-hover); --bs-btn-active-border-color: var(--brand-hover);
+            --bs-btn-disabled-bg: var(--brand); --bs-btn-disabled-border-color: var(--brand);
+            box-shadow: var(--shadow-brand);
         }
-        body.dark .bg-primary {
-            background: #0d6efd !important;
-            color: #fff !important;
+        .btn-primary:disabled { box-shadow: none; }
+        .btn-outline-brand {
+            --bs-btn-color: var(--brand-bright); --bs-btn-border-color: var(--border-strong);
+            --bs-btn-hover-color: var(--brand-bright); --bs-btn-hover-bg: var(--surface-muted); --bs-btn-hover-border-color: var(--brand-bright);
+            --bs-btn-active-color: var(--brand-bright); --bs-btn-active-bg: var(--surface-muted); --bs-btn-active-border-color: var(--brand-bright);
+            background: var(--surface);
         }
-        body.dark .text-dark {
-            color: #e9ecef !important;
+        .btn-outline-danger { --bs-btn-color: var(--danger); --bs-btn-border-color: var(--border-strong); --bs-btn-hover-bg: var(--danger); --bs-btn-hover-border-color: var(--danger); }
+        .btn.is-added { filter: brightness(1.2); }
+        .input-group > .btn-icon { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding: 0 14px; }
+        .input-group > .form-control { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+        /* Abas */
+        .app-tabs {
+            display: inline-flex; gap: 4px; padding: 4px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius-pill); box-shadow: var(--shadow-sm);
         }
-        body.dark .text-secondary {
-            color: #b0b8c1 !important;
+        .app-tab {
+            display: inline-flex; align-items: center; gap: 8px;
+            border: 0; background: transparent; color: var(--text-secondary);
+            font-weight: 700; font-size: 14px; padding: 8px 18px; border-radius: var(--radius-pill);
+            transition: background .15s var(--ease), color .15s var(--ease);
         }
+        .app-tab:hover { color: var(--heading); background: var(--surface-muted); }
+        .app-tab.is-active { background: var(--brand); color: #fff; }
+        .app-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+
+        /* Relatórios */
+        .report-status {
+            margin-top: 14px; padding: 10px 14px; border-radius: var(--radius-sm);
+            background: var(--surface-muted); border: 1px solid var(--border);
+            font-size: 14px; font-weight: 600; color: var(--heading);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .report-status.is-error { border-color: var(--danger); color: var(--danger); }
+        .report-title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; color: var(--heading); }
+        .report-filter { min-width: 240px; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+        .kpi {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm); padding: 14px 16px;
+        }
+        .kpi-label {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary);
+        }
+        .kpi-label .bi { color: var(--brand-bright); }
+        .kpi.is-critical .kpi-label .bi { color: var(--danger); }
+        .kpi-value { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--heading); margin-top: 6px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+        .kpi-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+        .report-hint {
+            display: flex; gap: 8px; align-items: flex-start; margin: -8px 0 20px;
+            font-size: 13px; color: var(--text-secondary);
+        }
+        .report-hint .bi { color: var(--brand-bright); margin-top: 2px; }
+        .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-muted); border: 1px solid var(--border); }
+        .seg-btn {
+            border: 0; background: transparent; color: var(--text-secondary); border-radius: var(--radius-pill);
+            font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: none; padding: 4px 12px;
+        }
+        .seg-btn.is-active { background: var(--brand); color: #fff; }
+        .seg-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus); }
+        .header-note { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text-secondary); font-size: 12px; }
+        .report-table-wrap { max-height: 420px; overflow-y: auto; }
+        .report-table { --bs-table-bg: transparent; --bs-table-color: var(--text); font-size: 14px; }
+        .report-table th {
+            position: sticky; top: 0; background: var(--surface); z-index: 1;
+            font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-strong);
+        }
+        .report-table td, .report-table th { padding: 10px 16px; border-color: var(--border); }
+        .report-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .report-table tbody tr:hover td { background: var(--surface-muted); }
+        .report-table tfoot td { font-weight: 800; color: var(--heading); border-top: 1px solid var(--border-strong); }
+        .report-empty { text-align: center; color: var(--text-secondary); padding: 24px !important; }
+        .report-raw summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+        .report-raw pre {
+            margin-top: 8px; padding: 12px; border-radius: var(--radius-sm); max-height: 240px; overflow: auto;
+            background: var(--surface-muted); border: 1px solid var(--border); font-size: 12px; color: var(--text);
+        }
+        @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 576px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi-value { font-size: 22px; } }
+
+        .account-editor {
+            background: var(--surface-muted); border: 1px solid var(--border);
+            border-radius: var(--radius-sm); padding: 14px;
+        }
+
+        .theme-toggle {
+            position: fixed; top: 18px; right: 18px; z-index: 1060;
+            width: 44px; height: 44px; padding: 0; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Badges */
+        .badge-count {
+            background: var(--brand); color: #fff; border-radius: var(--radius-pill);
+            font-size: 12px; font-weight: 700; padding: 4px 10px; letter-spacing: 0;
+        }
+
+        /* Painel de variáveis */
+        .var-panel {
+            margin-top: 12px;
+            background: var(--surface-muted);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+        }
+        .var-panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .var-list { display: flex; flex-direction: column; gap: 8px; }
+        .var-row { display: grid; grid-template-columns: 56px 1fr; align-items: center; gap: 10px; }
+        .var-chip {
+            display: inline-flex; align-items: center; justify-content: center;
+            height: 34px; border-radius: var(--radius-pill);
+            background: var(--brand-tint); color: var(--heading);
+            font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+            margin: 0; cursor: pointer;
+        }
+        .var-row .form-control { height: 34px; padding: 4px 12px; font-size: 14px; }
+        .var-empty { font-size: 13px; color: var(--text-secondary); padding: 4px 2px; }
+        .template-summary { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-top: 8px; }
+
+        /* Fila */
+        .queue-list { height: 420px; overflow-y: auto; padding: 12px; background: var(--surface-muted); }
+        .template-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+            padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow-sm);
+        }
+        .template-card strong { color: var(--heading); }
+        @media (min-width: 992px) { .queue-col { position: sticky; top: 20px; } }
+        .badge-copies { background: var(--brand-tint); color: var(--heading); border-radius: var(--radius-pill); font-weight: 700; }
+
+        /* Dropdown de senders */
+        .list-group-item { background: var(--surface); color: var(--text); border-color: var(--border); }
+        .list-group-item-action:hover { background: var(--surface-muted); color: var(--text); }
+
+        /* Log */
+        .log-area {
+            background: #0B1226; color: #51cf66; padding: 18px;
+            border-radius: 0 0 var(--radius-md) var(--radius-md);
+            height: 300px; overflow-y: auto; font-family: var(--font-mono); font-size: 14px;
+        }
+
         @media (max-width: 768px) {
-            .container { padding: 10px 2vw; }
-            .log-area { font-size: 13px; }
+            body { padding-top: 20px; }
+            .app-title { font-size: 22px; }
+            .card-body { padding: 16px; }
+            .log-area { font-size: 12px; }
         }
     </style>
 </head>
 <body>
     <!-- Botão de alternância de tema -->
-    <button id="themeToggle" class="btn btn-outline-secondary position-fixed" style="top: 18px; right: 18px; z-index: 9999; border-radius: 50%; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+    <button id="themeToggle" type="button" class="btn btn-outline-brand theme-toggle" title="Alternar tema" aria-label="Alternar tema">
         <span id="themeIcon" class="bi bi-moon"></span>
     </button>
-    <div class="container">
-        <h2 class="mb-4 text-primary d-flex align-items-center gap-2">
-            <img src="/assets/logo-md-antigo.jpg" alt="Logo da Empresa" width="38" height="38" style="margin-right:8px; object-fit:contain; border-radius:6px;">
-            Template em Lote <span class="fs-5 text-secondary">x Infobip</span>
-        </h2>
-        
-        <!-- Configuração de Sender -->
-        <div class="card mb-4 border-warning">
-            <div class="card-header bg-warning text-dark fw-bold">Configuração de Sender</div>
+    <div class="container app">
+        <header class="app-header">
+            <img src="/assets/logo-md-antigo.jpg" alt="MD Consultoria">
+            <div>
+                <div class="eyebrow">MD Consultoria · Infobip</div>
+                <h1 class="app-title">Template em <em>Lote</em></h1>
+                <div class="accent-bar"></div>
+            </div>
+        </header>
+
+        <!-- Conta Infobip (multi-conta: base URL + API key informadas pela tela) -->
+        <div class="card mb-4">
+            <div class="card-header"><span class="bi bi-building"></span>Conta Infobip</div>
             <div class="card-body">
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-4">
-                        <label class="form-label">Selecionar Sender Existente</label>
+                    <div class="col-lg-6">
+                        <label class="form-label" for="accountSelect">Conta em uso</label>
+                        <select class="form-select" id="accountSelect"></select>
+                    </div>
+                    <div class="col-lg-6 d-flex gap-2">
+                        <button type="button" class="btn btn-outline-brand d-flex align-items-center gap-2" id="btnNewAccount">
+                            <span class="bi bi-plus-lg"></span>Nova conta
+                        </button>
+                        <button type="button" class="btn btn-outline-danger d-flex align-items-center gap-2" id="btnDeleteAccount">
+                            <span class="bi bi-trash"></span>Excluir
+                        </button>
+                    </div>
+                </div>
+
+                <div class="account-editor mt-3" id="accountEditor" hidden>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-3">
+                            <label class="form-label" for="accountName">Nome da conta</label>
+                            <input type="text" class="form-control" id="accountName" placeholder="ex: MD Principal">
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label" for="accountBaseUrl">Base URL</label>
+                            <input type="text" class="form-control" id="accountBaseUrl" placeholder="xxxxx.api.infobip.com" autocomplete="off" spellcheck="false">
+                        </div>
+                        <div class="col-lg-3">
+                            <label class="form-label" for="accountApiKey">API Key</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="accountApiKey" placeholder="Chave da Infobip" autocomplete="off" spellcheck="false">
+                                <button type="button" class="btn btn-outline-brand btn-icon" id="btnToggleApiKey" title="Mostrar/ocultar chave" aria-label="Mostrar ou ocultar a chave">
+                                    <span class="bi bi-eye"></span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-lg-2">
+                            <button type="button" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2" id="btnSaveAccount">
+                                <span class="bi bi-check-lg"></span>Salvar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-text" id="accountHint"></div>
+            </div>
+        </div>
+
+        <!-- Abas: alternam a tela sem recarregar -->
+        <nav class="app-tabs mb-4" role="tablist" aria-label="Telas">
+            <button type="button" class="app-tab is-active" role="tab" aria-selected="true" aria-controls="view-templates" data-view="templates">
+                <span class="bi bi-ui-checks-grid"></span>Templates
+            </button>
+            <button type="button" class="app-tab" role="tab" aria-selected="false" aria-controls="view-reports" data-view="reports">
+                <span class="bi bi-bar-chart-line"></span>Relatórios
+            </button>
+        </nav>
+
+        <section id="view-templates" role="tabpanel">
+        <!-- Configuração de Sender -->
+        <div class="card mb-4">
+            <div class="card-header"><span class="bi bi-broadcast"></span>Configuração de Sender</div>
+            <div class="card-body">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-5">
+                        <label class="form-label" for="senderSearch">Selecionar Sender Existente</label>
                         <div class="position-relative">
                             <input type="text" class="form-control" id="senderSearch" placeholder="Carregando..." autocomplete="off" autofocus>
                             <input type="hidden" id="senderSelect">
@@ -109,61 +397,63 @@
                         </div>
                         <div class="form-text">Digite parte do número (ex: 95475-6661) ou do nome para filtrar.</div>
                     </div>
-                    <div class="col-md-2">
-                        <button class="btn btn-outline-dark w-100 d-flex align-items-center justify-content-center gap-1" id="btnRefreshSenders">
-                            <span class="spinner-border spinner-border-sm me-1 d-none" id="refreshSpinner"></span>🔄 Atualizar
+                    <div class="col-lg-2">
+                        <button type="button" class="btn btn-outline-brand w-100 d-flex align-items-center justify-content-center gap-2" id="btnRefreshSenders">
+                            <span class="spinner-border spinner-border-sm d-none" id="refreshSpinner"></span><span class="bi bi-arrow-clockwise"></span>Atualizar
                         </button>
+                        <div class="form-text d-none d-lg-block">&nbsp;</div>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label">API Key Interna (Se configurado)</label>
+                    <div class="col-lg-5">
+                        <label class="form-label" for="internalApiKey">API Key Interna (se configurado)</label>
                         <input type="password" class="form-control" id="internalApiKey" placeholder="Sua chave secreta para uso via ngrok">
+                        <div class="form-text d-none d-lg-block">&nbsp;</div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-md-6">
-                <div class="card mb-4">
-                    <div class="card-header bg-white fw-bold">Definir Template Base</div>
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-header"><span class="bi bi-file-earmark-text"></span>Definir Template Base</div>
                     <div class="card-body">
                         <form id="templateForm">
-                            <div class="mb-3">
-                                <label class="form-label">Imagem de Cabeçalho (JPG)</label>
-                                <input type="file" class="form-control" id="tplHeaderImageFile" accept="image/jpeg">
-                                <div class="form-text">Opcional. Apenas JPG. Requer URL pública (ngrok) — não funciona em localhost.</div>
-                                <img id="tplHeaderImagePreview" src="" alt="Preview Header" style="display:none; margin-top:8px; max-width:120px; border-radius:8px; border:1px solid #ccc;" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">OU URL pública da imagem (JPG)</label>
-                                <input type="url" class="form-control" id="tplHeaderImageUrl" placeholder="https://.../imagem.jpg">
-                                <div class="form-text">Recomendado nesta rede. Cole um link público direto da imagem (a Infobip precisa conseguir baixar: JPG direto, https, sem redirecionamento). Se preenchido, ignora o arquivo acima.</div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Nome Base do Template</label>
-                                <input type="text" class="form-control" id="tplName" placeholder="ex: aviso_vencimento" required>
-                                <div class="form-text">Será gerado: nome_1, nome_2... se > 1 cópia</div>
-                            </div>
-
-                            <div class="row mb-3">
+                            <div class="row g-3 mb-3">
                                 <div class="col-md-6">
-                                    <label class="form-label">Idioma</label>
+                                    <label class="form-label" for="tplHeaderImageFile">Imagem de Cabeçalho (JPG)</label>
+                                    <input type="file" class="form-control" id="tplHeaderImageFile" accept="image/jpeg">
+                                    <div class="form-text">Opcional. Requer URL pública (ngrok) — não funciona em localhost.</div>
+                                    <img id="tplHeaderImagePreview" src="" alt="Preview Header" style="display:none; margin-top:8px; max-width:120px; border-radius:10px; border:1px solid var(--border);" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="tplHeaderImageUrl">Ou URL pública da imagem (JPG)</label>
+                                    <input type="url" class="form-control" id="tplHeaderImageUrl" placeholder="https://.../imagem.jpg">
+                                    <div class="form-text">Recomendado. Link direto https, sem redirecionamento. Se preenchido, ignora o arquivo.</div>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-5">
+                                    <label class="form-label" for="tplName">Nome Base do Template</label>
+                                    <input type="text" class="form-control" id="tplName" placeholder="ex: aviso_vencimento" required>
+                                    <div class="form-text">Gera nome_1, nome_2... se houver mais de 1 cópia.</div>
+                                </div>
+                                <div class="col-7 col-md-4">
+                                    <label class="form-label" for="tplLang">Idioma</label>
                                     <select class="form-select" id="tplLang">
-                                        <option value="pt_BR">Português (Brasil)</option>
+                                        <option value="pt_BR">Português (BR)</option>
                                         <option value="en_US">Inglês (EUA)</option>
                                         <option value="es_ES">Espanhol</option>
                                     </select>
                                 </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Quantidade de Cópias</label>
+                                <div class="col-5 col-md-3">
+                                    <label class="form-label" for="tplCopiesCount">Cópias</label>
                                     <input type="number" class="form-control" id="tplCopiesCount" value="1" min="1" max="100">
                                 </div>
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label">Categoria</label>
+                                <label class="form-label" for="tplCategory">Categoria</label>
                                 <select class="form-select" id="tplCategory">
                                     <option value="UTILITY">UTILITY (utilitário/transacional)</option>
                                     <option value="MARKETING">MARKETING (divulgação/oferta)</option>
@@ -173,75 +463,177 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label">Texto do Corpo</label>
-                                <textarea class="form-control" id="tplBody" rows="6" placeholder="Olá {{1}}, seu boleto vence hoje." required>Ola {{1}}, tudo bem?
+                                <label class="form-label" for="tplBody">Texto do Corpo</label>
+                                <textarea class="form-control" id="tplBody" rows="8" placeholder="Olá {{1}}, seu boleto vence hoje." required>Ola {{1}}, tudo bem?
 
 Estamos entrando em contato para informar que: {{2}}
 
  {{3}}.
 
 Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.</textarea>
-                                <div class="form-text">Para variaveis use {{1}}, {{2}}. Os exemplos padrao ja serao preenchidos automaticamente. A Meta reprova templates com muitas variaveis para pouco texto: mantenha ao menos ~20 caracteres de texto fixo por variavel.</div>
-                                <div class="form-text fw-bold" id="tplVariablesPreview"></div>
+                                <div class="form-text">Use {{1}}, {{2}}, {{3}}... no texto. Cada variável ganha um campo abaixo para preencher o exemplo. A Meta reprova templates com muitas variáveis para pouco texto: mantenha ao menos ~20 caracteres de texto fixo por variável.</div>
+
+                                <div class="var-panel">
+                                    <div class="var-panel-head">
+                                        <span class="eyebrow">Valores das variáveis</span>
+                                        <span class="badge-count" id="tplVariablesCount">0</span>
+                                    </div>
+                                    <div class="var-list" id="tplVariablesFields"></div>
+                                </div>
+                                <div class="template-summary" id="tplVariablesPreview"></div>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label">Botão Click to URL</label>
-                                <input type="url" class="form-control" id="tplButtonUrl" placeholder="https://wa.me/SEU_NUMERO">
-                                <div class="form-text">Opcional. Exemplo: link para WhatsApp ou site.</div>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="tplButtonUrl">Botão Click to URL</label>
+                                    <input type="url" class="form-control" id="tplButtonUrl" placeholder="https://wa.me/SEU_NUMERO">
+                                    <div class="form-text">Opcional. Link para WhatsApp ou site.</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="tplOptOutUrl">Botão "Sair" (landing de blacklist)</label>
+                                    <input type="url" class="form-control" id="tplOptOutUrl" placeholder="https://seusite.com.br/sair">
+                                    <div class="form-text">Opcional. Adiciona um segundo botão com o texto "Sair". Precisa começar com https://.</div>
+                                </div>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label">Botão "Sair" (URL da landing page de blacklist)</label>
-                                <input type="url" class="form-control" id="tplOptOutUrl" placeholder="https://seusite.com.br/sair">
-                                <div class="form-text">Opcional. Se preenchido, adiciona um segundo botão Click to URL com o texto "Sair". Deve começar com https://. Vazio = template sem esse botão.</div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label">Footer do Template</label>
+                            <div class="mb-4">
+                                <label class="form-label" for="tplFooter">Footer do Template</label>
                                 <input type="text" class="form-control" id="tplFooter" placeholder="Digite &quot;sair&quot; para não receber mais mensagens">
-                                <div class="form-text">Opcional. Se preenchido, será enviado no footer do template.</div>
+                                <div class="form-text">Opcional. Se preenchido, vai no rodapé do template.</div>
                             </div>
 
-                            <button type="button" id="btnAddToQueue" class="btn btn-success w-100 d-flex align-items-center justify-content-center gap-1">
-                                <span class="bi bi-plus-circle me-1"></span>Adicionar à Fila
+                            <button type="button" id="btnAddToQueue" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2 py-2">
+                                <span class="bi bi-plus-circle"></span>Adicionar à Fila
                             </button>
                         </form>
                     </div>
                 </div>
             </div>
 
-            <div class="col-md-6">
-                <!-- Fila (Mantida igual, mas lógica JS abaixo muda) -->
-                <div class="card mb-4">
-                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                        Fila de Criação
-                        <span class="badge bg-primary rounded-pill" id="queueCount">0</span>
+            <div class="col-lg-5 queue-col">
+                <div class="card">
+                    <div class="card-header justify-content-between">
+                        <span class="d-flex align-items-center gap-2"><span class="bi bi-list-check"></span>Fila de Criação</span>
+                        <span class="badge-count" id="queueCount">0</span>
                     </div>
-                    <div class="card-body p-2 bg-light" id="queueList" style="height: 380px; overflow-y: auto;">
+                    <div class="queue-list" id="queueList">
                         <div class="text-center text-muted mt-5">Nenhum template na fila</div>
                     </div>
                     <div class="card-footer">
-                        <button class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-1" id="btnProcess" disabled>
-                            <span class="bi bi-gear me-1"></span>Criar Templates na Infobip
+                        <button type="button" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2 py-2" id="btnProcess" disabled>
+                            <span class="bi bi-send"></span>Criar Templates na Infobip
                         </button>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="card mt-4">
-            <div class="card-header bg-dark text-white d-flex align-items-center gap-2">
+        </section>
+
+        <!-- Relatórios de disparos (Metrics API da Infobip) -->
+        <section id="view-reports" role="tabpanel" hidden>
+            <div class="card mb-4">
+                <div class="card-header"><span class="bi bi-funnel"></span>Relatório de disparos — WhatsApp</div>
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-6 col-lg-3">
+                            <label class="form-label" for="reportFrom">De (data e hora)</label>
+                            <input type="datetime-local" class="form-control" id="reportFrom">
+                        </div>
+                        <div class="col-md-6 col-lg-3">
+                            <label class="form-label" for="reportTo">Até (data e hora)</label>
+                            <input type="datetime-local" class="form-control" id="reportTo">
+                        </div>
+                        <div class="col-lg-4">
+                            <span class="form-label d-block">Atalhos</span>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="button" class="btn btn-outline-brand btn-sm" data-range="0">Hoje</button>
+                                <button type="button" class="btn btn-outline-brand btn-sm" data-range="7">7 dias</button>
+                                <button type="button" class="btn btn-outline-brand btn-sm" data-range="30">30 dias</button>
+                                <button type="button" class="btn btn-outline-brand btn-sm" data-range="90">90 dias</button>
+                            </div>
+                        </div>
+                        <div class="col-lg-2">
+                            <button type="button" class="btn btn-primary w-100 d-flex align-items-center justify-content-center gap-2 py-2" id="btnRunReport">
+                                <span class="bi bi-graph-up-arrow"></span>Gerar relatório
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-text">Horário de Brasília. Usa a conta Infobip em uso (bloco acima). Até 14 dias: detalhe por hora; até 93 dias: só por dia.</div>
+                    <div class="report-status" id="reportStatus" hidden></div>
+                </div>
+            </div>
+
+            <div id="reportResult" hidden>
+                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+                    <div>
+                        <div class="eyebrow" id="reportPeriodLabel"></div>
+                        <div class="report-title">Resumo do período</div>
+                    </div>
+                    <div class="report-filter">
+                        <label class="form-label" for="reportSender">Sender</label>
+                        <select class="form-select" id="reportSender"></select>
+                    </div>
+                </div>
+
+                <div class="kpi-grid mb-4" id="reportKpis"></div>
+                <div class="report-hint" id="reportClicksHint" hidden>
+                    <span class="bi bi-info-circle"></span>
+                    <span>Cliques só são contados quando o <strong>encurtamento e rastreio de links</strong> está ligado no Broadcast no momento do disparo. Sem isso, "Clicaram" fica vazio.</span>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="card h-100">
+                            <div class="card-header justify-content-between flex-wrap">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="bi bi-calendar3"></span><span id="reportBucketTitle">Por dia</span>
+                                    <span class="header-note" id="reportBucketNote"></span>
+                                </span>
+                                <span class="seg" id="reportBucketToggle" role="group" aria-label="Agrupar por" hidden>
+                                    <button type="button" class="seg-btn is-active" data-bucket="day">Dia</button>
+                                    <button type="button" class="seg-btn" data-bucket="hour">Hora</button>
+                                </span>
+                            </div>
+                            <div class="table-responsive report-table-wrap">
+                                <table class="table report-table mb-0">
+                                    <thead><tr><th id="reportBucketCol">Dia</th><th class="num">Enviados</th><th class="num">Entregues</th><th class="num">Lidos</th><th class="num">Clicaram</th><th class="num">Falhas</th></tr></thead>
+                                    <tbody id="reportDaily"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card h-100">
+                            <div class="card-header"><span class="bi bi-exclamation-octagon"></span>Falhas por erro</div>
+                            <div class="table-responsive report-table-wrap">
+                                <table class="table report-table mb-0">
+                                    <thead><tr><th>Grupo</th><th>Código</th><th class="num">Qtde</th><th class="num">%</th></tr></thead>
+                                    <tbody id="reportErrors"></tbody>
+                                </table>
+                            </div>
+                            <div class="card-footer form-text m-0">
+                                Significado dos códigos: <a href="https://www.infobip.com/docs/essentials/api-essentials/response-status-and-error-codes" target="_blank" rel="noopener">tabela de erros da Infobip</a>.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <details class="report-raw mt-3">
+                    <summary>Colunas recebidas da Infobip (diagnóstico)</summary>
+                    <pre id="reportRaw"></pre>
+                </details>
+            </div>
+        </section>
+
+        <div class="card card-inverse mt-4">
+            <div class="card-header">
                 <span class="bi bi-terminal"></span>Log de Execução
             </div>
-            <div class="card-body p-0">
-                <div class="log-area" id="logArea">Aguardando início...</div>
-            </div>
+            <div class="log-area" id="logArea">Aguardando início...</div>
         </div>
     </div>
 
-    <!-- Ícones Bootstrap -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <script>
         const MAX_LOG_LINES = 200;
 
@@ -330,27 +722,20 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.</te
         const themeToggle = document.getElementById('themeToggle');
         const themeIcon = document.getElementById('themeIcon');
         function setTheme(dark) {
-            if (dark) {
-                document.body.classList.add('dark');
-                themeIcon.classList.remove('bi-sun');
-                themeIcon.classList.add('bi-moon');
-                localStorage.setItem('theme', 'dark');
-            } else {
-                document.body.classList.remove('dark');
-                themeIcon.classList.remove('bi-moon');
-                themeIcon.classList.add('bi-sun');
-                localStorage.setItem('theme', 'light');
-            }
+            // Bootstrap 5.3 troca o tema pelo atributo data-bs-theme; as cores da MD estao nos tokens do CSS.
+            document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+            document.body.classList.toggle('dark', dark);
+            // O icone mostra para qual tema o botao leva
+            themeIcon.classList.toggle('bi-sun', dark);
+            themeIcon.classList.toggle('bi-moon', !dark);
+            try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
         }
         // Detecta preferência inicial
-        const userPref = localStorage.getItem('theme');
-        if (userPref === 'dark' || (!userPref && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            setTheme(true);
-        } else {
-            setTheme(false);
-        }
+        let userPref = null;
+        try { userPref = localStorage.getItem('theme'); } catch (e) {}
+        setTheme(userPref === 'dark' || (!userPref && window.matchMedia('(prefers-color-scheme: dark)').matches));
         themeToggle.onclick = () => {
-            setTheme(!document.body.classList.contains('dark'));
+            setTheme(document.documentElement.getAttribute('data-bs-theme') !== 'dark');
         };
 
         let templateQueue = [];
@@ -413,6 +798,168 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.</te
             setTimeout(() => { senderDropdown.style.display = 'none'; }, 150);
         });
 
+        // --- Contas Infobip (multi-conta) ---
+        // Cada conta = { id, name, baseUrl, apiKey }. Fica salva so neste navegador (localStorage).
+        // Sem conta selecionada, o servidor usa a conta padrao do .env.
+        const ACCOUNTS_STORAGE_KEY = 'infobipAccounts';
+        const ACTIVE_ACCOUNT_STORAGE_KEY = 'infobipActiveAccount';
+        const DEFAULT_ACCOUNT_ID = '__default__';
+        const NEW_ACCOUNT_ID = '__new__';
+        const INFOBIP_HOST_RE = /^[a-z0-9-]+\.api(-[a-z0-9]+)?\.infobip\.com$/i;
+
+        function storageGet(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw === null ? fallback : JSON.parse(raw);
+            } catch (e) { return fallback; }
+        }
+        function storageSet(key, value) {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+        }
+
+        let infobipAccounts = storageGet(ACCOUNTS_STORAGE_KEY, []);
+        if (!Array.isArray(infobipAccounts)) infobipAccounts = [];
+        let activeAccountId = storageGet(ACTIVE_ACCOUNT_STORAGE_KEY, DEFAULT_ACCOUNT_ID);
+        if (!infobipAccounts.some(a => a.id === activeAccountId)) activeAccountId = DEFAULT_ACCOUNT_ID;
+
+        const accountSelect = document.getElementById('accountSelect');
+        const accountEditor = document.getElementById('accountEditor');
+        const accountName = document.getElementById('accountName');
+        const accountBaseUrl = document.getElementById('accountBaseUrl');
+        const accountApiKey = document.getElementById('accountApiKey');
+        const accountHint = document.getElementById('accountHint');
+        const btnDeleteAccount = document.getElementById('btnDeleteAccount');
+
+        function getActiveAccount() {
+            return infobipAccounts.find(a => a.id === activeAccountId) || null;
+        }
+
+        // Headers que levam a conta escolhida para o servidor
+        function infobipHeaders() {
+            const account = getActiveAccount();
+            if (!account) return {};
+            return { 'x-infobip-base-url': account.baseUrl, 'x-infobip-api-key': account.apiKey };
+        }
+
+        function normalizeInfobipBaseUrl(raw) {
+            let value = String(raw || '').trim().replace(/\/+$/, '');
+            if (!value) return '';
+            if (!/^https?:\/\//i.test(value)) value = 'https://' + value;
+            try {
+                const url = new URL(value);
+                if (url.protocol !== 'https:' || !INFOBIP_HOST_RE.test(url.hostname) || url.pathname !== '/') return null;
+                return `https://${url.hostname.toLowerCase()}`;
+            } catch (e) { return null; }
+        }
+
+        function renderAccounts() {
+            accountSelect.replaceChildren();
+            const addOption = (value, label) => {
+                const opt = document.createElement('option');
+                opt.value = value;
+                opt.textContent = label;
+                accountSelect.appendChild(opt);
+            };
+            addOption(DEFAULT_ACCOUNT_ID, defaultAccountLabel());
+            infobipAccounts.forEach(a => addOption(a.id, `${a.name} — ${a.baseUrl.replace('https://', '')}`));
+            if (activeAccountId === NEW_ACCOUNT_ID) addOption(NEW_ACCOUNT_ID, 'Nova conta (não salva)');
+            accountSelect.value = activeAccountId;
+
+            const account = getActiveAccount();
+            const editing = Boolean(account) || activeAccountId === NEW_ACCOUNT_ID;
+            accountEditor.hidden = !editing;
+            btnDeleteAccount.disabled = !account;
+            if (account) {
+                accountName.value = account.name;
+                accountBaseUrl.value = account.baseUrl.replace('https://', '');
+                accountApiKey.value = account.apiKey;
+            }
+            accountHint.textContent = editing
+                ? 'A API Key fica salva só neste navegador. A Base URL está no portal da Infobip (ex: xxxxx.api.infobip.com).'
+                : (defaultAccountInfo && !defaultAccountInfo.configured
+                    ? 'O servidor não tem conta padrão no .env. Clique em "Nova conta" para cadastrar uma conta Infobip.'
+                    : 'Usando a conta padrão do servidor (.env). Clique em "Nova conta" para usar outra conta Infobip.');
+        }
+
+        // Conta padrao do servidor: mostra nome e endereco (a chave nunca vem para a tela)
+        let defaultAccountInfo = null;
+        function defaultAccountLabel() {
+            if (!defaultAccountInfo) return 'Padrão do servidor (.env)';
+            if (!defaultAccountInfo.configured) return 'Padrão do servidor — não configurada';
+            const name = defaultAccountInfo.name || 'Padrão do servidor';
+            return `${name} (padrão) — ${defaultAccountInfo.host}`;
+        }
+        fetch('/api/infobip/default-account')
+            .then(res => res.ok ? res.json() : null)
+            .then(info => { if (info) { defaultAccountInfo = info; renderAccounts(); } })
+            .catch(() => {});
+
+        function selectAccount(id) {
+            activeAccountId = id;
+            if (id !== NEW_ACCOUNT_ID) storageSet(ACTIVE_ACCOUNT_STORAGE_KEY, id);
+            renderAccounts();
+        }
+
+        accountSelect.addEventListener('change', () => {
+            selectAccount(accountSelect.value);
+            if (accountSelect.value !== NEW_ACCOUNT_ID) loadSenders();
+        });
+
+        document.getElementById('btnNewAccount').addEventListener('click', () => {
+            accountName.value = '';
+            accountBaseUrl.value = '';
+            accountApiKey.value = '';
+            selectAccount(NEW_ACCOUNT_ID);
+            accountName.focus();
+        });
+
+        document.getElementById('btnSaveAccount').addEventListener('click', () => {
+            const name = accountName.value.trim();
+            const baseUrl = normalizeInfobipBaseUrl(accountBaseUrl.value);
+            const apiKey = accountApiKey.value.trim().replace(/^App\s+/i, '');
+
+            if (!name) { alert('Dê um nome para a conta.'); accountName.focus(); return; }
+            if (!baseUrl) {
+                alert('Base URL inválida. Use o endereço do portal da Infobip, ex: xxxxx.api.infobip.com');
+                accountBaseUrl.focus();
+                return;
+            }
+            if (!apiKey) { alert('Informe a API Key da conta.'); accountApiKey.focus(); return; }
+
+            const existing = getActiveAccount();
+            if (existing) {
+                Object.assign(existing, { name, baseUrl, apiKey });
+            } else {
+                const id = `acc_${Date.now().toString(36)}`;
+                infobipAccounts.push({ id, name, baseUrl, apiKey });
+                activeAccountId = id;
+            }
+            storageSet(ACCOUNTS_STORAGE_KEY, infobipAccounts);
+            selectAccount(activeAccountId);
+            log(`Conta "${name}" salva. Atualizando senders...`, 'success');
+            loadSenders();
+        });
+
+        btnDeleteAccount.addEventListener('click', () => {
+            const account = getActiveAccount();
+            if (!account) return;
+            if (!confirm(`Excluir a conta "${account.name}" deste navegador?`)) return;
+            infobipAccounts = infobipAccounts.filter(a => a.id !== account.id);
+            storageSet(ACCOUNTS_STORAGE_KEY, infobipAccounts);
+            selectAccount(DEFAULT_ACCOUNT_ID);
+            loadSenders();
+        });
+
+        document.getElementById('btnToggleApiKey').addEventListener('click', (e) => {
+            const show = accountApiKey.type === 'password';
+            accountApiKey.type = show ? 'text' : 'password';
+            const icon = e.currentTarget.querySelector('.bi');
+            icon.classList.toggle('bi-eye', !show);
+            icon.classList.toggle('bi-eye-slash', show);
+        });
+
+        renderAccounts();
+
         async function loadSenders() {
             const spinner = document.getElementById('refreshSpinner');
             if (spinner) spinner.classList.remove('d-none');
@@ -421,12 +968,17 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.</te
             senderSearch.placeholder = 'Carregando...';
             senderSearch.disabled = true;
             try {
-                const res = await fetch('/api/senders');
-                allSendersData = await res.json();
+                const res = await fetch('/api/senders', { headers: infobipHeaders() });
+                const data = await res.json();
+                if (!res.ok || !Array.isArray(data)) {
+                    throw new Error(data?.error || `HTTP ${res.status}`);
+                }
+                allSendersData = data;
                 senderSearch.placeholder = `Buscar entre ${allSendersData.length} senders...`;
             } catch (e) {
                 allSendersData = [];
                 senderSearch.placeholder = 'Erro ao carregar senders';
+                log(`Erro ao carregar senders: ${e.message}`, 'error');
             } finally {
                 senderSearch.disabled = false;
                 if (spinner) spinner.classList.add('d-none');
@@ -457,28 +1009,84 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
             return rawName.trim().toLowerCase().replace(/\s+/g, '_');
         }
 
-        function collectVariableExamples(bodyText) {
+        // Valores digitados pelo usuario para cada variavel ({{n}} -> texto).
+        // Mantidos mesmo se a variavel sumir e voltar do texto.
+        let variableValues = {};
+
+        function getBodyVariables(bodyText) {
             const matches = bodyText.match(/\{\{\d+\}\}/g) || [];
-            // Ordena por numero da variavel: a API espera examples[0] = {{1}}, examples[1] = {{2}}...
-            const unique = Array.from(new Set(matches))
-                .sort((a, b) => parseInt(a.replace(/\D/g, ''), 10) - parseInt(b.replace(/\D/g, ''), 10));
-            const examples = [];
-
-            for (const variableKey of unique) {
-                const number = variableKey.replace(/\D/g, '');
-                examples.push(DEFAULT_VARIABLE_EXAMPLES[variableKey] || `Exemplo${number}`);
-            }
-
-            return examples;
+            return Array.from(new Set(matches))
+                .sort((a, b) => parseInt(a.slice(2), 10) - parseInt(b.slice(2), 10));
         }
 
-        // --- Preview ao vivo: quantas variaveis e se havera botao ---
+        function getVariableValue(variableKey) {
+            if (Object.prototype.hasOwnProperty.call(variableValues, variableKey)) {
+                return variableValues[variableKey];
+            }
+            return DEFAULT_VARIABLE_EXAMPLES[variableKey] || '';
+        }
+
+        const tplVariablesFields = document.getElementById('tplVariablesFields');
+        function renderVariableFields() {
+            const variables = getBodyVariables(document.getElementById('tplBody').value);
+            const current = Array.from(tplVariablesFields.querySelectorAll('input[data-var]'))
+                .map(input => input.dataset.var);
+
+            document.getElementById('tplVariablesCount').textContent = variables.length;
+
+            // So recria os campos se a lista de variaveis mudou (evita perder foco ao digitar)
+            const hasContent = tplVariablesFields.childElementCount > 0;
+            if (hasContent && current.join('|') === variables.join('|')) return;
+
+            tplVariablesFields.innerHTML = '';
+            if (variables.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'var-empty';
+                empty.textContent = 'Nenhuma variável no texto. Use {{1}}, {{2}}... para criar.';
+                tplVariablesFields.appendChild(empty);
+                return;
+            }
+
+            variables.forEach(variableKey => {
+                const fieldId = `tplVar_${variableKey.replace(/\D/g, '')}`;
+                const group = document.createElement('div');
+                group.className = 'var-row';
+
+                const label = document.createElement('label');
+                label.className = 'var-chip';
+                label.htmlFor = fieldId;
+                label.textContent = variableKey;
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = fieldId;
+                input.className = 'form-control';
+                input.dataset.var = variableKey;
+                input.placeholder = `Valor de ${variableKey}`;
+                input.value = getVariableValue(variableKey);
+                input.addEventListener('input', () => {
+                    variableValues[variableKey] = input.value;
+                    input.classList.remove('is-invalid');
+                });
+
+                group.appendChild(label);
+                group.appendChild(input);
+                tplVariablesFields.appendChild(group);
+            });
+        }
+
+        function collectVariableExamples(bodyText) {
+            return getBodyVariables(bodyText).map(variableKey => getVariableValue(variableKey).trim());
+        }
+
+        // --- Preview ao vivo: quantas variáveis e se haverá botão ---
         const tplVariablesPreview = document.getElementById('tplVariablesPreview');
         function updateVariablesPreview() {
             const bodyText = document.getElementById('tplBody').value;
             const buttonUrl = document.getElementById('tplButtonUrl').value.trim();
             const optOutUrl = document.getElementById('tplOptOutUrl').value.trim();
-            const unique = Array.from(new Set(bodyText.match(/\{\{\d+\}\}/g) || []));
+            const unique = getBodyVariables(bodyText);
+            renderVariableFields();
 
             const varsLabel = unique.length > 0
                 ? `${unique.length} variável(is) detectada(s): ${unique.join(', ')}`
@@ -545,6 +1153,7 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
                     url: buttonUrl
                 });
             }
+            // Botao "Sair" (landing page de blacklist): so entra se a URL foi informada.
             if (optOutUrl) {
                 buttons.push({
                     type: 'URL',
@@ -599,6 +1208,17 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
                 alert('Informe o texto do corpo.');
                 return;
             }
+
+            const emptyVariables = getBodyVariables(bodyText).filter(v => !getVariableValue(v).trim());
+            if (emptyVariables.length > 0) {
+                emptyVariables.forEach(v => {
+                    const input = tplVariablesFields.querySelector(`input[data-var="${v}"]`);
+                    if (input) input.classList.add('is-invalid');
+                });
+                alert(`Preencha o valor da(s) variável(is): ${emptyVariables.join(', ')}`);
+                return;
+            }
+
             if (optOutUrl && !/^https:\/\//i.test(optOutUrl)) {
                 alert('A URL do botao "Sair" (landing page de blacklist) precisa comecar com https://');
                 return;
@@ -641,6 +1261,9 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
 
             document.getElementById('tplName').value = '';
             document.getElementById('tplBody').value = DEFAULT_BODY_TEXT;
+            variableValues = {};
+            tplVariablesFields.innerHTML = ''; // forca recriar os campos com os valores padrao
+
             tplHeaderImageFile.value = '';
             tplHeaderImagePreview.style.display = 'none';
             tplHeaderImagePreview.src = '';
@@ -648,11 +1271,11 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
             document.getElementById('tplButtonUrl').value = '';
             document.getElementById('tplOptOutUrl').value = '';
             document.getElementById('tplFooter').value = '';
-            document.getElementById('tplName').focus();
             updateVariablesPreview();
+            document.getElementById('tplName').focus();
 
-            btnAddToQueue.classList.add('btn-success');
-            setTimeout(() => btnAddToQueue.classList.remove('btn-success'), 400);
+            btnAddToQueue.classList.add('is-added');
+            setTimeout(() => btnAddToQueue.classList.remove('is-added'), 400);
         });
 
         // Atualizar UI da Fila
@@ -684,7 +1307,7 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
 
                 if (t.copies > 1) {
                     const badge = document.createElement('span');
-                    badge.className = 'badge bg-info ms-2';
+                    badge.className = 'badge badge-copies ms-2';
                     badge.textContent = `${t.copies} copias`;
                     title.appendChild(badge);
                 }
@@ -744,7 +1367,8 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
 
             btn.disabled = true;
             btn.textContent = 'Processando...';
-            log(`Iniciando envio para Sender: ${sender}...`, 'info');
+            const activeAccount = getActiveAccount();
+            log(`Iniciando envio para Sender: ${sender} (conta: ${activeAccount ? activeAccount.name : 'padrão do servidor'})...`, 'info');
 
             try {
                 const apiKey = document.getElementById('internalApiKey')?.value || '';
@@ -762,7 +1386,7 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
                         formData.append('headerImage', item.headerImage);
                         response = await fetch('/api/templates/infobip', {
                             method: 'POST',
-                            headers: { ...(apiKey ? {'x-api-key': apiKey} : {}) },
+                            headers: { ...(apiKey ? {'x-api-key': apiKey} : {}), ...infobipHeaders() },
                             body: formData
                         });
                     } else {
@@ -770,7 +1394,8 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
                             method: 'POST',
                             headers: { 
                                 'Content-Type': 'application/json',
-                                ...(apiKey ? {'x-api-key': apiKey} : {})
+                                ...(apiKey ? {'x-api-key': apiKey} : {}),
+                                ...infobipHeaders()
                             },
                             body: JSON.stringify({
                                 sender,
@@ -812,8 +1437,351 @@ Para {{4}}, clique no botao abaixo e fale com a nossa equipe de atendimento.`;
                 log(`Erro de conex?o: ${error.message}`, 'error');
             } finally {
                 btn.disabled = false;
-                btn.textContent = '?? Criar Templates na Infobip';
+                btn.innerHTML = '<span class="bi bi-send"></span>Criar Templates na Infobip';
             }
+        });
+
+        // =====================================================================
+        // Abas (alternam a tela sem recarregar)
+        // =====================================================================
+        const appTabs = document.querySelectorAll('.app-tab');
+        function showView(view) {
+            appTabs.forEach(tab => {
+                const active = tab.dataset.view === view;
+                tab.classList.toggle('is-active', active);
+                tab.setAttribute('aria-selected', String(active));
+            });
+            document.getElementById('view-templates').hidden = view !== 'templates';
+            document.getElementById('view-reports').hidden = view !== 'reports';
+            try { sessionStorage.setItem('activeView', view); } catch (e) {}
+        }
+        appTabs.forEach(tab => tab.addEventListener('click', () => showView(tab.dataset.view)));
+        try { if (sessionStorage.getItem('activeView') === 'reports') showView('reports'); } catch (e) {}
+
+        // =====================================================================
+        // Relatórios de disparos (Metrics API da Infobip, via servidor)
+        // =====================================================================
+        const reportFrom = document.getElementById('reportFrom');
+        const reportTo = document.getElementById('reportTo');
+        const reportStatus = document.getElementById('reportStatus');
+        const reportResult = document.getElementById('reportResult');
+        const reportSender = document.getElementById('reportSender');
+        const btnRunReport = document.getElementById('btnRunReport');
+        const REPORT_POLL_MS = 3000;
+        const REPORT_TIMEOUT_MS = 3 * 60 * 1000;
+        let reportData = null;   // resultado normalizado do ultimo relatorio
+        let reportRunId = 0;     // cancela polling antigo quando um novo relatorio e pedido
+
+        const fmtInt = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString('pt-BR');
+        const fmtPct = (part, total) => (part === null || !total) ? '—' : `${(part / total * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+        // Tudo na tela é horário de Brasília (UTC-3, sem horário de verão desde 2019).
+        const BRT_OFFSET_MS = -3 * 60 * 60 * 1000;
+        const pad2 = n => String(n).padStart(2, '0');
+        // "Agora" em Brasília, como campos (usa getUTC* sobre o instante deslocado)
+        function brtParts(date) {
+            const d = new Date(date.getTime() + BRT_OFFSET_MS);
+            return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), min: d.getUTCMinutes() };
+        }
+        const toInputValue = p => `${p.y}-${pad2(p.m)}-${pad2(p.d)}T${pad2(p.h)}:${pad2(p.min)}`;
+        function brDate(iso) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(iso || ''));
+            if (!m) return String(iso || '—');
+            return m[4] ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : `${m[3]}/${m[2]}/${m[1]}`;
+        }
+        function setRange(days) {
+            const now = brtParts(new Date());
+            const start = brtParts(new Date(Date.now() - Math.max(days - 1, 0) * 86400000));
+            reportFrom.value = toInputValue({ ...start, h: 0, min: 0 });
+            reportTo.value = toInputValue(now);
+        }
+
+        // Valor de bucket da Infobip (UTC) -> Date. Aceita "2026-11-20", "2026-11-20T15:00:00Z", "2026-11-20 15", epoch.
+        function parseBucket(value) {
+            if (value === null || value === undefined || value === '') return null;
+            if (/^\d{10,13}$/.test(String(value))) {
+                const n = Number(value);
+                return new Date(String(value).length === 10 ? n * 1000 : n);
+            }
+            const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{1,2})(?::(\d{2}))?)?/.exec(String(value));
+            if (!m) return null;
+            return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0));
+        }
+        // Chave de agrupamento + rótulo, no horário de Brasília (granularidade HOUR) ou no dia UTC (DAY)
+        function bucketKey(rawBucket, granularity, mode) {
+            const date = parseBucket(rawBucket);
+            if (!date) return { key: String(rawBucket ?? '—'), label: String(rawBucket ?? '—') };
+            if (granularity !== 'HOUR') {
+                const key = date.toISOString().slice(0, 10);
+                return { key, label: brDate(key) };
+            }
+            const p = brtParts(date);
+            const day = `${p.y}-${pad2(p.m)}-${pad2(p.d)}`;
+            if (mode === 'hour') {
+                const key = `${day}T${pad2(p.h)}`;
+                return { key, label: `${pad2(p.d)}/${pad2(p.m)} ${pad2(p.h)}:00–${pad2(p.h)}:59` };
+            }
+            return { key: day, label: brDate(day) };
+        }
+        let reportBucketMode = 'day';
+        document.querySelectorAll('#reportBucketToggle .seg-btn').forEach(btn => btn.addEventListener('click', () => {
+            reportBucketMode = btn.dataset.bucket;
+            document.querySelectorAll('#reportBucketToggle .seg-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+            renderReport();
+        }));
+        document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => setRange(parseInt(b.dataset.range, 10))));
+        setRange(7);
+
+        function setReportStatus(message, kind = 'info') {
+            reportStatus.hidden = !message;
+            reportStatus.classList.toggle('is-error', kind === 'error');
+            reportStatus.replaceChildren();
+            if (!message) return;
+            const icon = document.createElement('span');
+            if (kind === 'loading') {
+                icon.className = 'spinner-border spinner-border-sm';
+            } else {
+                icon.className = `bi ${kind === 'error' ? 'bi-exclamation-triangle' : 'bi-check-circle'}`;
+            }
+            const text = document.createElement('span');
+            text.textContent = message;
+            reportStatus.append(icon, text);
+        }
+
+        function reportHeaders() {
+            const apiKey = document.getElementById('internalApiKey')?.value || '';
+            return { 'Content-Type': 'application/json', ...(apiKey ? { 'x-api-key': apiKey } : {}), ...infobipHeaders() };
+        }
+
+        // Converte { columns, rows } da Metrics API em lista de objetos com chaves normalizadas
+        function normalizeColumnName(name) {
+            return String(name || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+        }
+        function toRecords(part) {
+            const columns = (part?.columns || []).map(c => normalizeColumnName(c.columnName ?? c.name ?? c));
+            return (part?.rows || []).map(row => {
+                const record = {};
+                if (Array.isArray(row)) {
+                    columns.forEach((col, i) => { record[col] = row[i]; });
+                } else if (row && typeof row === 'object') {
+                    Object.entries(row).forEach(([k, v]) => { record[normalizeColumnName(k)] = v; });
+                }
+                return record;
+            });
+        }
+        function pick(record, key) {
+            if (key in record) return record[key];
+            const alt = Object.keys(record).find(k => k.startsWith(key) || k.endsWith(key));
+            return alt ? record[alt] : undefined;
+        }
+        function num(value) {
+            if (value === null || value === undefined || value === '' || String(value).toUpperCase() === 'N/A') return null;
+            const n = Number(value);
+            return Number.isFinite(n) ? n : null;
+        }
+        function addNullable(a, b) {
+            if (b === null) return a;
+            return (a === null ? 0 : a) + b;
+        }
+        const isOutbound = r => {
+            const dir = String(pick(r, 'DIRECTION') ?? '').toUpperCase();
+            return !dir || dir !== 'INBOUND';
+        };
+
+        function normalizeReport(job) {
+            const granularity = job.granularity === 'HOUR' ? 'HOUR' : 'DAY';
+            const summary = toRecords(job.parts.summary).filter(isOutbound).map(r => ({
+                bucket: pick(r, granularity),
+                sender: String(pick(r, 'SENDER') ?? '—'),
+                sent: num(pick(r, 'TOTAL_SENT_TRAFFIC_COUNT')),
+                delivered: num(pick(r, 'DELIVERED_TRAFFIC_COUNT')),
+                seen: num(pick(r, 'SEEN_OPENED_TRAFFIC_COUNT')),
+                failed: num(pick(r, 'FAILED_TRAFFIC_COUNT')),
+                uniqueClicks: num(pick(r, 'UNIQUE_CLICKS_COUNT')),
+                totalClicks: num(pick(r, 'TOTAL_CLICKS_COUNT'))
+            }));
+            const errors = toRecords(job.parts.errors).filter(isOutbound).map(r => ({
+                sender: String(pick(r, 'SENDER') ?? '—'),
+                group: String(pick(r, 'ERROR_GROUP') ?? '—'),
+                code: String(pick(r, 'ERROR_CODE') ?? '—'),
+                failed: num(pick(r, 'FAILED_TRAFFIC_COUNT'))
+            })).filter(e => e.failed);
+            const columns = {
+                summary: (job.parts.summary?.columns || []).map(c => c.columnName ?? c),
+                errors: (job.parts.errors?.columns || []).map(c => c.columnName ?? c)
+            };
+            return { job, granularity, summary, errors, columns };
+        }
+
+        function renderReport() {
+            if (!reportData) return;
+            const senderFilter = reportSender.value;
+            const rows = reportData.summary.filter(r => !senderFilter || r.sender === senderFilter);
+            const errors = reportData.errors.filter(e => !senderFilter || e.sender === senderFilter);
+
+            const keys = ['sent', 'delivered', 'seen', 'failed', 'uniqueClicks', 'totalClicks'];
+            const total = Object.fromEntries(keys.map(k => [k, null]));
+            const isHourly = reportData.granularity === 'HOUR';
+            const mode = isHourly ? reportBucketMode : 'day';
+            const byDay = new Map();
+            rows.forEach(r => {
+                keys.forEach(k => { total[k] = addNullable(total[k], r[k]); });
+                const { key, label } = bucketKey(r.bucket, reportData.granularity, mode);
+                const day = byDay.get(key) || { label, ...Object.fromEntries(keys.map(k => [k, null])) };
+                keys.forEach(k => { day[k] = addNullable(day[k], r[k]); });
+                byDay.set(key, day);
+            });
+            document.getElementById('reportBucketToggle').hidden = !isHourly;
+            document.getElementById('reportBucketTitle').textContent = mode === 'hour' ? 'Por hora' : 'Por dia';
+            document.getElementById('reportBucketCol').textContent = mode === 'hour' ? 'Hora' : 'Dia';
+            document.getElementById('reportBucketNote').textContent = isHourly
+                ? '(horário de Brasília)'
+                : '(dias em UTC — para horário de Brasília use até 14 dias)';
+            const notClicked = (total.delivered !== null && total.uniqueClicks !== null)
+                ? Math.max(total.delivered - total.uniqueClicks, 0) : null;
+
+            // Indicadores (texto sempre em tokens de texto; o ícone identifica)
+            const kpis = [
+                { icon: 'bi-send', label: 'Enviados', value: total.sent, sub: senderFilter ? `Sender ${senderFilter}` : 'Todos os senders' },
+                { icon: 'bi-check2-all', label: 'Entregues', value: total.delivered, sub: `${fmtPct(total.delivered, total.sent)} dos enviados` },
+                { icon: 'bi-eye', label: 'Lidos', value: total.seen, sub: `${fmtPct(total.seen, total.delivered)} dos entregues` },
+                { icon: 'bi-hand-index', label: 'Clicaram', value: total.uniqueClicks, sub: total.uniqueClicks === null ? 'sem rastreio de cliques' : `${fmtPct(total.uniqueClicks, total.delivered)} dos entregues` },
+                { icon: 'bi-dash-circle', label: 'Não clicaram', value: notClicked, sub: notClicked === null ? 'sem rastreio de cliques' : `${fmtPct(notClicked, total.delivered)} dos entregues` },
+                { icon: 'bi-x-octagon', label: 'Falhas', value: total.failed, sub: `${fmtPct(total.failed, total.sent)} dos enviados`, critical: (total.failed || 0) > 0 }
+            ];
+            const kpiGrid = document.getElementById('reportKpis');
+            kpiGrid.replaceChildren(...kpis.map(k => {
+                const el = document.createElement('div');
+                el.className = `kpi${k.critical ? ' is-critical' : ''}`;
+                el.innerHTML = `<div class="kpi-label"><span class="bi ${k.icon}"></span></div><div class="kpi-value"></div><div class="kpi-sub"></div>`;
+                el.querySelector('.kpi-label').append(k.label);
+                el.querySelector('.kpi-value').textContent = fmtInt(k.value);
+                el.querySelector('.kpi-sub').textContent = k.sub;
+                return el;
+            }));
+            document.getElementById('reportClicksHint').hidden = !(total.uniqueClicks === null || total.uniqueClicks === 0);
+
+            // Tabela por dia
+            const dailyBody = document.getElementById('reportDaily');
+            const days = Array.from(byDay.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+            const td = (text, cls) => { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; return c; };
+            if (days.length === 0) {
+                dailyBody.innerHTML = '<tr><td colspan="6" class="report-empty">Nenhum disparo de WhatsApp no período.</td></tr>';
+            } else {
+                const trs = days.map(([day, d]) => {
+                    const tr = document.createElement('tr');
+                    tr.append(td(d.label), td(fmtInt(d.sent), 'num'), td(fmtInt(d.delivered), 'num'), td(fmtInt(d.seen), 'num'), td(fmtInt(d.uniqueClicks), 'num'), td(fmtInt(d.failed), 'num'));
+                    return tr;
+                });
+                if (days.length > 1) {
+                    const tr = document.createElement('tr');
+                    tr.className = 'table-total';
+                    tr.append(td('Total'), td(fmtInt(total.sent), 'num'), td(fmtInt(total.delivered), 'num'), td(fmtInt(total.seen), 'num'), td(fmtInt(total.uniqueClicks), 'num'), td(fmtInt(total.failed), 'num'));
+                    tr.querySelectorAll('td').forEach(c => { c.style.fontWeight = '800'; });
+                    trs.push(tr);
+                }
+                dailyBody.replaceChildren(...trs);
+            }
+
+            // Falhas por erro (agrupa por grupo + código)
+            const errorsBody = document.getElementById('reportErrors');
+            const byError = new Map();
+            errors.forEach(e => {
+                const key = `${e.group}|${e.code}`;
+                const item = byError.get(key) || { group: e.group, code: e.code, failed: 0 };
+                item.failed += e.failed;
+                byError.set(key, item);
+            });
+            const errorList = Array.from(byError.values()).sort((a, b) => b.failed - a.failed);
+            const errorTotal = errorList.reduce((s, e) => s + e.failed, 0);
+            if (errorList.length === 0) {
+                errorsBody.innerHTML = '<tr><td colspan="4" class="report-empty">Nenhuma falha no período.</td></tr>';
+            } else {
+                errorsBody.replaceChildren(...errorList.map(e => {
+                    const tr = document.createElement('tr');
+                    tr.append(td(e.group), td(e.code), td(fmtInt(e.failed), 'num'), td(fmtPct(e.failed, errorTotal), 'num'));
+                    return tr;
+                }));
+            }
+
+            document.getElementById('reportRaw').textContent = JSON.stringify({
+                resumo: { colunas: reportData.columns.summary, linhas: reportData.job.parts.summary?.totalRows },
+                falhas: { colunas: reportData.columns.errors, linhas: reportData.job.parts.errors?.totalRows }
+            }, null, 2);
+        }
+
+        function fillSenderFilter() {
+            const senders = Array.from(new Set(reportData.summary.map(r => r.sender))).filter(s => s && s !== '—').sort();
+            reportSender.replaceChildren();
+            const all = document.createElement('option');
+            all.value = '';
+            all.textContent = `Todos os senders (${senders.length})`;
+            reportSender.appendChild(all);
+            senders.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                reportSender.appendChild(opt);
+            });
+        }
+        reportSender.addEventListener('change', renderReport);
+
+        async function runReport() {
+            const from = reportFrom.value;
+            const to = reportTo.value;
+            if (!from || !to) { setReportStatus('Informe o período (De e Até).', 'error'); return; }
+            if (from > to) { setReportStatus('A data "De" precisa ser anterior ou igual a "Até".', 'error'); return; }
+
+            const runId = ++reportRunId;
+            btnRunReport.disabled = true;
+            setReportStatus('Pedindo o relatório para a Infobip...', 'loading');
+            try {
+                const res = await fetch('/api/reports/whatsapp', { method: 'POST', headers: reportHeaders(), body: JSON.stringify({ from, to }) });
+                let job = await res.json();
+                if (!res.ok) throw new Error(job.error || `HTTP ${res.status}`);
+
+                const startedAt = Date.now();
+                while (job.status === 'PENDING') {
+                    if (runId !== reportRunId) return; // outro relatorio foi pedido
+                    if (Date.now() - startedAt > REPORT_TIMEOUT_MS) {
+                        throw new Error('A Infobip não devolveu o relatório em 3 minutos. Confira se o servidor está acessível pela internet (endereço público) e tente de novo.');
+                    }
+                    const secs = Math.round((Date.now() - startedAt) / 1000);
+                    setReportStatus(`A Infobip está processando o relatório... (${secs}s)`, 'loading');
+                    await new Promise(r => setTimeout(r, REPORT_POLL_MS));
+                    const poll = await fetch(`/api/reports/jobs/${encodeURIComponent(job.jobId)}`, { headers: reportHeaders() });
+                    const data = await poll.json();
+                    if (!poll.ok) throw new Error(data.error || `HTTP ${poll.status}`);
+                    job = data;
+                }
+                if (runId !== reportRunId) return;
+                if (job.status === 'FAILED') {
+                    const msg = Object.values(job.parts).map(p => p.failureMessage).filter(Boolean).join(' | ');
+                    throw new Error(`A Infobip não conseguiu gerar o relatório: ${msg || 'erro desconhecido'}`);
+                }
+
+                reportData = normalizeReport(job);
+                fillSenderFilter();
+                document.getElementById('reportPeriodLabel').textContent = `${brDate(job.period.from)} a ${brDate(job.period.to)} · ${job.account}`;
+                reportResult.hidden = false;
+                renderReport();
+                setReportStatus(`Relatório gerado (${reportData.summary.length} linhas).`, 'info');
+            } catch (e) {
+                if (runId !== reportRunId) return;
+                setReportStatus(e.message, 'error');
+                log(`Relatório: ${e.message}`, 'error');
+            } finally {
+                if (runId === reportRunId) btnRunReport.disabled = false;
+            }
+        }
+        btnRunReport.addEventListener('click', runReport);
+
+        // Trocar de conta invalida o relatório exibido (era de outra conta)
+        accountSelect.addEventListener('change', () => {
+            reportRunId++;
+            reportData = null;
+            reportResult.hidden = true;
+            btnRunReport.disabled = false;
+            setReportStatus('');
         });
 </script>
 </body>
