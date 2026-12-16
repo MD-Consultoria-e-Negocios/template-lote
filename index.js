@@ -1122,6 +1122,91 @@ app.post('/api/templates/infobip', withInfobipAccount, upload.single('headerImag
 });
 
 
+// ============================================================
+// --- Aba Saude: qualidade dos senders e dos templates ---
+// So LEITURA na Infobip: nada aqui cria, altera ou apaga nada.
+// ============================================================
+
+function soDigitos(valor) {
+    return String(valor || '').replace(/\D+/g, '');
+}
+
+// Consulta um bloco de senders. Se a Infobip recusar o bloco (400), tenta um por um,
+// para um numero invalido nao derrubar o resultado dos outros.
+async function consultarQualidade(client, bloco) {
+    try {
+        const r = await client.get(`/whatsapp/1/senders/quality?senders=${bloco.join(',')}`);
+        return { results: r.data?.results || [], errors: [] };
+    } catch (e) {
+        if (e.response?.status === 400 && bloco.length > 1) {
+            const results = [];
+            const errors = [];
+            for (const sender of bloco) {
+                const parcial = await consultarQualidade(client, [sender]);
+                results.push(...parcial.results);
+                errors.push(...parcial.errors);
+            }
+            return { results, errors };
+        }
+        return {
+            results: [],
+            errors: [{ senders: bloco, status: e.response?.status || null, error: e.response?.data || e.message }]
+        };
+    }
+}
+
+// GET /api/health/senders?senders=5519...,5521...
+// Sem ?senders, usa os senders que o app ja conhece (cache da conta escolhida na tela).
+app.get('/api/health/senders', internalAuth, withInfobipAccount, async (req, res) => {
+    let senders = String(req.query.senders || '').split(',').map(soDigitos).filter(Boolean);
+    if (!senders.length) {
+        senders = readSenderCache(req.infobip).map(s => soDigitos(s.phoneNumber)).filter(Boolean);
+    }
+    senders = [...new Set(senders)].filter(s => s.length <= 15);
+
+    if (!senders.length) {
+        return res.json({ total: 0, results: [], errors: [], message: 'Nenhum sender conhecido. Clique em Atualizar na aba Templates primeiro.' });
+    }
+
+    const TAMANHO_BLOCO = 20; // a doc da Infobip nao diz o maximo por chamada
+    const results = [];
+    const errors = [];
+    for (let i = 0; i < senders.length; i += TAMANHO_BLOCO) {
+        const parcial = await consultarQualidade(req.infobip.client, senders.slice(i, i + TAMANHO_BLOCO));
+        results.push(...parcial.results);
+        errors.push(...parcial.errors);
+    }
+
+    res.json({ checkedAt: new Date().toISOString(), total: results.length, results, errors });
+});
+
+// GET /api/health/templates?sender=5519...
+// Lista os templates do sender com status, categoria e qualidade.
+app.get('/api/health/templates', internalAuth, withInfobipAccount, async (req, res) => {
+    const sender = soDigitos(req.query.sender);
+    if (!sender || sender.length > 15) {
+        return res.status(400).json({ error: 'Informe ?sender= com o numero do sender (so digitos).' });
+    }
+    try {
+        const r = await req.infobip.client.get(`/whatsapp/2/senders/${sender}/templates`);
+        const templates = (r.data?.templates || [])
+            .map(t => ({
+                id: t.id,
+                name: t.name,
+                language: t.language,
+                status: t.status,
+                category: t.category,
+                quality: t.quality || 'UNKNOWN',
+                createdAt: t.createdAt || null,
+                lastUpdatedAt: t.lastUpdatedAt || null
+            }))
+            // ordem natural: recep_2 antes de recep_10
+            .sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR', { numeric: true }));
+        res.json({ sender, checkedAt: new Date().toISOString(), total: templates.length, templates });
+    } catch (e) {
+        res.status(e.response?.status || 500).json({ error: e.response?.data || e.message });
+    }
+});
 /* 
 // Rota antiga da Meta (Desativada para evitar erros de variáveis não definidas)
 // Caso precise usar diretamente a API da Meta/Graph API no futuro, descomente e configure META_ACCESS_TOKEN
